@@ -1,0 +1,10 @@
+// Kane Nagar Work Progress - settings. No password or secret belongs in this file.
+window.KN = {
+  clientId: "PASTE-APPLICATION-CLIENT-ID-HERE",
+  tenant: "remwo.in",
+  siteId: "remwo.sharepoint.com,164973ed-6b9b-4434-8524-0410fddbb5b8,ac4d0c30-7273-4247-8e53-168125bbe5d3",
+  list: "Work Progress Data",
+  photoFolder: "15 Site Execution - Kane Nagar Pump/02 During Work Photos and Videos/Work Progress App",
+  admins: ["ramesh.shingan@remwo.in"],
+  refreshSeconds: 30
+};
