@@ -70,7 +70,7 @@ function setup() {
     try {
       const b = JSON.parse(await f.text()); if (!b.meta?.due || !Array.isArray(b.items) || !b.items.length || !Array.isArray(b.log) || !Array.isArray(b.sectors)) throw new Error('ही योग्य Backup फाइल नाही');
       if (!listId) {
-        const t = await app.acquireTokenPopup({ scopes: ['Sites.Manage.All'], account: acc }), tx = n => ({ name: n, text: {} });
+        const q = { scopes: ['Sites.Manage.All'], account: acc }, t = await app.acquireTokenSilent(q).catch(() => app.acquireTokenPopup(q)), tx = n => ({ name: n, text: {} });
         const r = await fetch(SITE + '/lists', { method: 'POST', headers: { Authorization: 'Bearer ' + t.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: C.list, list: { template: 'genericList' }, columns: [tx('WorkDate'), tx('BoqItem'), tx('WorkStep'), tx('EntryKind'), tx('EnteredBy'), { name: 'DataJson', text: { allowMultipleLines: true, textType: 'plain' } }] }) }), j = await r.json();
         if (!r.ok) throw new Error(j.error?.message || r.status); listId = j.id;
       }
