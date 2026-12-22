@@ -103,6 +103,27 @@ const assets = { async upload(b, m = {}) {
   return { id: `d:${did}:${r.id}`, url: r.webUrl, folder: window.KNfolder(m).join(' > ') };
 } };
 // file names and the text inside files, on this site only
+// brings in photos packed as "Photo Import N.bin" and files each one in its own folder; continues where it stopped
+let importing;
+window.KNimport = async on => {
+  const lost = () => (cache['meta/library']?.d.list || []).filter(x => ['photo', 'video'].includes(x.cat) && /^(photos|video)\//.test(x.file || '') && !x.url);
+  if (importing || !loaded || !isAdmin() || !lost().length) return;
+  importing = true; const got = {}; let n = 0, done = 0; const total = lost().length;
+  const save = async () => { const L = JSON.parse(JSON.stringify(cache['meta/library'].d)); for (const x of L.list) if (got[x.id]) Object.assign(x, got[x.id]); await put('meta/library', L); };
+  try {
+    const dir = C.noteFolder.split('/').slice(0, -1).join('/'), fs = (await js(`/drive/root:/${enc(dir)}:/children?$select=id,name&$top=200`)).value.filter(f => /^Photo Import \d+\.bin$/.test(f.name));
+    for (const f of fs) {
+      const b = await (await call(`/drive/items/${f.id}/content`)).arrayBuffer(), k = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, k)));
+      const Q = H.map(q => ({ ...q, x: lost().find(x => x.file === q.f && !got[x.id]) })).filter(q => q.x);
+      await Promise.all([0, 1, 2].map(async () => { for (let q; q = Q.shift();) {
+        const { x } = q, sec = cache['sectors/' + x.sector]?.d.en || '', a = await assets.upload(new Blob([new Uint8Array(b, 4 + k + q.o, q.l)], { type: q.t }), { cat: x.cat, stage: x.stage, sector: sec, date: x.date, name: (x.en || '').replace(/(\d\d):(\d\d)/, '$1$2'), item: x.items?.[0] || '', file: q.f });
+        got[x.id] = { file: a.id, url: a.url, ...(x.cat === 'video' ? { thumb: 'thumb:' + a.id } : {}) }; on(++done, total); if (++n % 15 === 0) await save();
+      } }));
+      await save();
+    }
+  } catch (e) { if (Object.keys(got).length) await save().catch(() => {}); on(done, total, e); }
+  importing = false;
+};
 let site;
 window.KNfind = async q => {
   await boot; site ??= (await js(SITE + '?$select=webUrl')).webUrl;
