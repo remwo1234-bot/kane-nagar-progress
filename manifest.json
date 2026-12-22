@@ -16,5 +16,15 @@
    "sizes": "512x512",
    "type": "image/png"
   }
- ]
+ ],
+ "id": "./",
+ "scope": "./",
+ "lang": "mr",
+ "launch_handler": {
+  "client_mode": [
+   "focus-existing",
+   "auto"
+  ]
+ },
+ "description": "Site work progress"
 }
