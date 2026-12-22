@@ -49,13 +49,67 @@ const db = {
 // photos go to the site's document library; the item id is kept in the entry
 const enc = s => s.split('/').map(encodeURIComponent).join('/'), urls = {};
 const share = u => `${G}/shares/u!${btoa(unescape(encodeURIComponent(u))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-')}/driveItem`;
-const src = id => id.startsWith('thumb:') ? share(id.slice(6)) + '/thumbnails/0/large/content' : /^https:/.test(id) ? share(id) + '/content' : `/drive/items/${encodeURIComponent(id)}/content`;
+const item = id => { const m = /^d:([^:]+):(.+)$/.exec(id); return m ? `${G}/drives/${m[1]}/items/${m[2]}` : /^https:/.test(id) ? share(id) : `${SITE}/drive/items/${encodeURIComponent(id)}`; };
+const src = id => id.startsWith('thumb:') ? item(id.slice(6)) + '/thumbnails/0/large/content' : id.startsWith('d:') ? item(id) + '/content' : /^https:/.test(id) ? share(id) + '/content' : `/drive/items/${encodeURIComponent(id)}/content`;
 window.KNphoto = async id => !id ? '' : urls[id] ??= call(src(id)).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(() => { delete urls[id]; return ''; });
-new MutationObserver(() => document.querySelectorAll('[data-photo]').forEach(async e => { const id = e.dataset.photo; e.removeAttribute('data-photo'); const u = await window.KNphoto(id); if (u) e.tagName === 'A' ? e.href = u : e.src = u; })).observe(document.documentElement, { childList: true, subtree: true });
-const assets = { async upload(b) {
-  const f = window.KNform?.() || {}, d = (f.date || '').split('-').reverse().join('-'), name = `BOQ ${f.item || 'Item'} ${f.stepName || 'Photo'} ${d} ${Date.now().toString(36)}.${(b.type || 'image/jpeg').split('/')[1].replace('jpeg', 'jpg').replace('quicktime', 'mov')}`.replace(/[\\/:*?"<>|#%&]/g, ' ');
-  const r = await js(`/drive/root:/${enc(C.photoFolder + '/' + name)}:/content`, { method: 'PUT', headers: { 'Content-Type': b.type || 'image/jpeg' }, body: b }); return { id: r.id, url: r.webUrl };
+const videoUrl = async id => (await js(item(id)))['@microsoft.graph.downloadUrl'] || '';
+new MutationObserver(() => {
+  document.querySelectorAll('[data-photo]').forEach(async e => {
+    const id = e.dataset.photo; e.removeAttribute('data-photo');
+    let u = await window.KNphoto(id);
+    if (!u && id.startsWith('thumb:d:')) { await new Promise(q => setTimeout(q, 6000)); u = await window.KNphoto(id); } // the picture of a new file takes a few seconds
+    if (u) e.tagName === 'A' ? e.href = u : e.src = u;
+  });
+  document.querySelectorAll('[data-video]').forEach(async e => { const id = e.dataset.video; e.removeAttribute('data-video'); const u = await videoUrl(id).catch(() => ''); if (u) e.src = u; });
+}).observe(document.documentElement, { childList: true, subtree: true });
+
+// every file goes to its own folder on the site
+const safe = s => String(s || '').replace(/[\\/:*?"<>|#%&~]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, ''), latin = s => /^[\x20-\x7e]+$/.test(s || '');
+function place(m) {
+  if (m.cat !== 'photo' && m.cat !== 'video') return C.folders[m.cat] || C.folders.other;
+  if (/^X\d/i.test(m.item || '')) return C.folders.extra;
+  const [l, f] = C.folders[m.stage] || C.folders.during;
+  return [l, m.sector ? f + '/' + (latin(m.sector) ? safe(m.sector).replace(/^Sector (\d)/, 'Sector-$1') : 'Other Areas') : f];
+}
+window.KNfolder = m => { const [l, f] = place(m); return [l === 'Shared Documents' ? 'Documents' : l.replace(/ 25HP.*/, ''), ...f.split('/').filter(Boolean)]; };
+let drives;
+async function drive(lib) {
+  drives ??= js('/drives?$select=id,webUrl&$top=100').then(r => Object.fromEntries(r.value.map(d => [decodeURIComponent(d.webUrl.split('/').pop()), d.id]))).catch(e => { drives = null; throw e; });
+  const id = (await drives)[lib]; if (!id) throw new Error('Library not found: ' + lib); return id;
+}
+const ext = (b, m) => (/\.(\w{2,5})$/.exec(m.file || '')?.[1] || (b.type || 'image/jpeg').split('/')[1]).toLowerCase().replace('jpeg', 'jpg').replace('quicktime', 'mov');
+function fileName(b, m) {
+  const x = b.type === 'image/jpeg' ? 'jpg' : ext(b, m), d = (m.date || new Date().toLocaleDateString('en-CA')), orig = safe((m.file || '').replace(/\.\w+$/, ''));
+  if (m.cat === 'photo' || m.cat === 'video') return safe([m.item && (/^X/i.test(m.item) ? 'Extra Item ' : 'BOQ ') + m.item, m.step || (latin(m.name) ? m.name : m.cat === 'video' ? 'Video' : 'Photo'), d.split('-').reverse().join('-'), Date.now().toString(36)].filter(Boolean).join(' ')) + '.' + x;
+  return safe(d.replace(/-/g, '') + ' - ' + (latin(m.name) ? m.name : latin(orig) ? orig : 'Document') + (latin(m.ref) && !(m.name || '').includes(m.ref) ? ' - ' + m.ref.replace(/\//g, '-') : '')) + '.' + x;
+}
+const assets = { async upload(b, m = {}) {
+  const [lib, dir] = place(m), did = await drive(lib), name = fileName(b, m), base = `${G}/drives/${did}/root:/${enc((dir ? dir + '/' : '') + name)}:`;
+  let r;
+  if (b.size <= 4e6) r = await js(base + '/content?@microsoft.graph.conflictBehavior=rename', { method: 'PUT', headers: { 'Content-Type': b.type || 'application/octet-stream' }, body: b });
+  else { // large files go in parts, so a video survives a weak connection
+    const { uploadUrl } = await js(base + '/createUploadSession', { method: 'POST', json: { item: { '@microsoft.graph.conflictBehavior': 'rename' } } }), P = 5242880;
+    for (let a = 0; a < b.size; a += P) {
+      const z = Math.min(b.size, a + P); m.on?.(Math.round(a / b.size * 100));
+      for (let n = 0; ; n++) {
+        const q = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${a}-${z - 1}/${b.size}` }, body: b.slice(a, z) }).catch(() => null);
+        if (q?.ok) { if (q.status !== 202) r = await q.json(); break; }
+        if (n > 4 || q && q.status < 500 && q.status !== 429) throw new Error('Upload stopped' + (q ? ' (' + q.status + ')' : ''));
+        await new Promise(w => setTimeout(w, 2000 * 2 ** n));
+      }
+    }
+    if (!r) throw new Error('Upload not completed');
+  }
+  return { id: `d:${did}:${r.id}`, url: r.webUrl, folder: window.KNfolder(m).join(' > ') };
 } };
+// file names and the text inside files, on this site only
+let site;
+window.KNfind = async q => {
+  await boot; site ??= (await js(SITE + '?$select=webUrl')).webUrl;
+  const words = q.replace(/["():]/g, ' ').split(/\s+/).filter(Boolean).map(w => /^[\p{L}\p{M}\p{N}]+$/u.test(w) ? w + '*' : `"${w}"`).join(' ');
+  const r = await js(G + '/search/query', { method: 'POST', json: { requests: [{ entityTypes: ['driveItem'], query: { queryString: `${words} path:"${site}"` }, from: 0, size: 50 }] } });
+  return (r.value?.[0]?.hitsContainers?.[0]?.hits || []).map(x => x.resource).filter(x => x?.webUrl && !/\/App Suggestions\/|\/SitePages\//.test(decodeURI(x.webUrl))).map(x => ({ name: x.name, url: x.webUrl, date: (x.lastModifiedDateTime || '').slice(0, 10), folder: decodeURIComponent(x.webUrl.slice(site.length + 1).split('/').slice(0, -1).join(' > ')).replace(/ 25HP Submersible Pump Kane Nagar Antop Hill/, '') }));
+};
 const downloads = { async save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
 const isAdmin = () => C.admins.map(a => a.toLowerCase()).includes(acc.username.toLowerCase());
 const user = { id: async () => acc.username, canEdit: async () => isAdmin(), can: async () => true, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: i === acc.username ? acc.name : (i.includes('@') ? i : '') }])) };
