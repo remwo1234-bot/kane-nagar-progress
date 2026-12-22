@@ -60,6 +60,18 @@ const downloads = { async save({ filename, data }) { const a = document.createEl
 const isAdmin = () => C.admins.map(a => a.toLowerCase()).includes(acc.username.toLowerCase());
 const user = { id: async () => acc.username, canEdit: async () => isAdmin(), can: async () => true, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: i === acc.username ? acc.name : (i.includes('@') ? i : '') }])) };
 
+// suggestions: a plain text file per note in the library, and one status file that carries the replies
+const nd = () => C.noteFolder;
+window.KNnotes = {
+  async save(n, imgs) {
+    const d = new Date(n.at), p = x => String(x).padStart(2, '0'), base = `Suggestion ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${n.id}`, files = [];
+    for (let i = 0; i < imgs.length; i++) { const f = `${base} picture ${i + 1}.jpg`; await call(`/drive/root:/${enc(nd() + '/' + f)}:/content`, { method: 'PUT', headers: { 'Content-Type': imgs[i].type || 'image/jpeg' }, body: imgs[i] }); files.push(f); }
+    const t = ['ID: ' + n.id, 'Date: ' + d.toLocaleString('en-IN'), 'From: ' + (n.by_name || '') + ' <' + n.by + '>', 'Kind: ' + n.typeName, 'Page: ' + (n.page || ''), 'Place: ' + (n.place || '-'), 'App version: ' + n.version, 'Screen: ' + n.screen, 'Language: ' + n.lang, 'Pictures: ' + (files.join('; ') || '-'), '', n.text].join('\r\n');
+    await call(`/drive/root:/${enc(nd() + '/' + base + '.txt')}:/content`, { method: 'PUT', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '\ufeff' + t });
+  },
+  async status() { await boot; try { return JSON.parse((await (await call(`/drive/root:/${enc(nd() + '/Suggestion Status.json')}:/content`)).text()).replace(/^\ufeff/, '')); } catch (e) { return e.status === 404 ? {} : null; } }
+};
+
 // first run: the administrator makes the list and brings in the backup file
 function setup() {
   if (!isAdmin()) return box('<h2>यादी अजून तयार नाही</h2><p>Ramesh Shingan यांनी एकदा सेटअप करावा लागेल.</p>');
@@ -75,7 +87,7 @@ function setup() {
         if (!r.ok) throw new Error(j.error?.message || r.status); listId = j.id;
       }
       await pullQuiet();
-      const strip = ({ id, ...o }) => o, all = [...b.sectors.map(s => ['sectors/' + s.id, strip(s)]), ...b.log.map(s => ['log/' + s.id, strip(s)]), ...b.items.map(s => ['items/' + s.id, strip(s)]), ...['extras', 'lists', 'docs'].flatMap(c => (b[c] || []).map(({ extra, ...s }) => [c + '/' + s.id, strip(s)])), ...(b.library?.length ? [['meta/library', { list: b.library }]] : []), ['meta/main', strip(b.meta)]];
+      const strip = ({ id, ...o }) => o, all = [...b.sectors.map(s => ['sectors/' + s.id, strip(s)]), ...b.log.map(s => ['log/' + s.id, strip(s)]), ...b.items.map(s => ['items/' + s.id, strip(s)]), ...['extras', 'lists', 'docs', 'notes'].flatMap(c => (b[c] || []).map(({ extra, ...s }) => [c + '/' + s.id, strip(s)])), ...(b.library?.length ? [['meta/library', { list: b.library }]] : []), ['meta/main', strip(b.meta)]];
       let n = 0; for (const [p, d] of all) { m.textContent = `${++n} / ${all.length} नोंदी…`; if (!cache[p]) await put(p, d); }
       location.reload();
     } catch (e) { m.textContent = 'झाले नाही: ' + e.message + ' पुन्हा दाबल्यास उरलेल्या नोंदी जातील.'; ev.target.disabled = false; }
@@ -95,5 +107,5 @@ const boot = (async () => {
   return { db, assets, downloads, user };
 })();
 boot.catch(e => box('<h2>SharePoint शी जोडणी झाली नाही</h2><p>' + esc(e.message) + '</p><button class="btn" onclick="location.reload()">पुन्हा प्रयत्न करा</button>'));
-window.claude = { use: async n => { try { return (await boot)[n] ?? null; } catch (e) { return new Promise(() => {}); } } };
+window.KNhost = { use: async n => { try { return (await boot)[n] ?? null; } catch (e) { return new Promise(() => {}); } } };
 }
