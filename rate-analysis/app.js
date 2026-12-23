@@ -1,5 +1,5 @@
 // Rate analysis page: BOQ items against DSR / DAR and specifications. All rates come from SharePoint; none are kept in this file.
-const VER = 'v1.2', $ = (s, r = document) => r.querySelector(s), main = $('#main');
+const VER = 'v1.3', $ = (s, r = document) => r.querySelector(s), main = $('#main');
 let D, me, en = 0, F = { q: '', src: 'all', merge: false }, W = null, saved = null;
 try { en = +localStorage.raLang || 0; } catch (e) {}
 const T = (m, e) => en ? e : m, X = a => Array.isArray(a) ? a[en] : a ?? '';
