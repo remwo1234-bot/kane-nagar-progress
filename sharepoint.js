@@ -116,12 +116,14 @@ window.KNimport = async on => {
     const dir = C.noteFolder.split('/').slice(0, -1).join('/'), fs = (await js(`/drive/root:/${enc(dir)}:/children?$select=id,name&$top=200`)).value.filter(f => /^Photo Import \d+\.bin$/.test(f.name));
     for (const f of fs) {
       const b = await (await call(`/drive/items/${f.id}/content`)).arrayBuffer(), k = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, k)));
-      const Q = H.map(q => ({ ...q, x: lost().find(x => x.file === q.f && !got[x.id]) })).filter(q => q.x);
+      // packed as photos/before-s1-145216.jpg, listed as photos/b01.jpg with the id b-s1-145216
+      const same = (x, f) => x.file === f || /^b-/.test(x.id) && f === 'photos/before-' + x.id.slice(2) + '.jpg';
+      const Q = H.map(q => ({ ...q, x: lost().find(x => same(x, q.f) && !got[x.id]) })).filter(q => q.x), Q0 = Q.length;
       await Promise.all([0, 1, 2].map(async () => { for (let q; q = Q.shift();) {
         const { x } = q, sec = cache['sectors/' + x.sector]?.d.en || '', a = await assets.upload(new Blob([new Uint8Array(b, 4 + k + q.o, q.l)], { type: q.t }), { cat: x.cat, stage: x.stage, sector: sec, date: x.date, name: (x.en || '').replace(/(\d\d):(\d\d)/, '$1$2'), item: x.items?.[0] || '', file: q.f });
         got[x.id] = { file: a.id, url: a.url, ...(x.cat === 'video' ? { thumb: 'thumb:' + a.id } : {}) }; on(++done, total); if (++n % 15 === 0) await save();
       } }));
-      await save();
+      if (Q0) await save();
     }
   } catch (e) { if (Object.keys(got).length) await save().catch(() => {}); on(done, total, e); }
   importing = false;
