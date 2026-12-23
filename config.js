@@ -19,5 +19,8 @@ window.KN = {
   },
   noteFolder: "15 Site Execution - Kane Nagar Pump/Project App/App Suggestions",
   admins: ["ramesh.shingan@remwo.in"],
+  logList: "App Access Log",
+  // public half only: it can lock a record but cannot open one
+  logKey: { kty: "RSA", n: "u2vNDJKaYHHdGHYpBYnFKB7OAswxo2BTkog8jOq374GhonvJjAWurjgLFtGT0M5FxgMHT4Xc_Xmo2bm-Y2HsZBiA9d6IphqmBkZ2xEG2aSZFNSrFrvjx63mwD3AmCHNjy7kRctc7cJMFcF5XKWhyWut39AM_BBUYDrE4f2zeYnb4RT94R0jdqnog3Fkz2AZYglMbCdUAi_vJtj9V2vpTb7hFn0vo1Pbck4HJklOsqKqf6RXpBVstCspVgKCtkoUBlCV8b4IsCjQtox-N8dgwM0eutziKv1A_urh2kuOSSV5FMAsbRNVllQH_YO5rfhIuK2iOsLL2G8gZVIBBOYfGgQ", e: "AQAB", alg: "RSA-OAEP-256", ext: true },
   refreshSeconds: 30
 };

@@ -1,5 +1,5 @@
 // Rate analysis page: BOQ items against DSR / DAR and specifications. All rates come from SharePoint; none are kept in this file.
-const VER = 'v1.1', $ = (s, r = document) => r.querySelector(s), main = $('#main');
+const VER = 'v1.2', $ = (s, r = document) => r.querySelector(s), main = $('#main');
 let D, me, en = 0, F = { q: '', src: 'all', merge: false }, W = null, saved = null;
 try { en = +localStorage.raLang || 0; } catch (e) {}
 const T = (m, e) => en ? e : m, X = a => Array.isArray(a) ? a[en] : a ?? '';
@@ -198,7 +198,7 @@ function rateSheet(o) {
 }
 const wsheet = w => rateSheet({ title: 'Rate Analysis - ' + (w.name || 'Item'), sub: `CPWD NIT ${D.nit} - Kane Nagar pump houses`, M: w.M.filter(m => m.n || nf(m.r)).map(m => ({ ...m, r: +(nf(m.r) * (m.src === 'DAR' ? 1 + nf(w.ci) / 100 : 1)).toFixed(4) })), L: w.L.filter(m => m.n || nf(m.r)), cart: nf(w.cart), ohp: nf(w.ohp), cess: nf(w.cess), gst: nf(w.gst), per: nf(w.per) || 1, unit: w.unit, qty: w.qty, f: wcalc(w).f, foot: 'Material rates without GST. ' + (nf(w.ci) ? `DAR material rates include cost index ${w.ci}%.` : '') });
 const bsheet = L => sheet([['BOQ item', 'Type', 'Name', 'Quantity', 'Unit', 'DAR basic rate', 'Amount', 'Source'], ...L.map((r, x) => [(r.its || [r.i.c]).join(', '), r.k === 'mat' ? 'Material' : 'Labour', r.n[1], r.q == null ? 'Measure at site' : +r.q.toFixed(3), r.u[1], r.r ?? '', r.r && r.q != null ? { f: `D${x + 2}*F${x + 2}`, v: r.q * r.r } : '', r.src === 'PRACT' ? 'Suggested' : r.src])], [12, 10, 58, 14, 10, 14, 14, 14]);
-const down = (b, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); };
+const down = (b, n) => { window.KNlog?.did('download', n); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); };
 const XT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', blobX = wb => new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: XT });
 async function xitem(i) {
   await xl(); const wb = XLSX.utils.book_new(); for (const d of i.dsr) XLSX.utils.book_append_sheet(wb, rateSheet({ title: `BOQ ${i.c} - ${i.n[1]} - DAR E&M 2025 item ${d.code}`, sub: d.t, M: d.M.map(m => ({ c: m.icd, n: m.n[1], u: m.u[1], q: m.q, r: m.r })), pct: (d.pct || []).map(p => [p[0][1], p[1]]), L: d.L.map(m => ({ c: m.icd, n: m.n[1], u: m.u[1], q: m.q, r: m.r })), itc: d.itc, cart: 1, ohp: 15, cess: 1, gst: 18, per: d.per, unit: d.u[1], foot: `DSR E&M 2025 rate: Rs. ${d.rate}. Delhi rates; for comparison only.` }), 'DAR ' + d.code);
@@ -208,7 +208,7 @@ async function xitem(i) {
 let pvU; const pv = $('#pv');
 function win(t, body, link) { pv.innerHTML = `<div class="h"><b>${esc(t)}</b>${link ? `<button data-a="pvo" data-p="${esc(link)}" title="${T('SharePoint मध्ये उघडा', 'Open in SharePoint')}" aria-label="Open">↗</button>` : ''}<button data-a="pvm" title="${T('मोठे / लहान', 'Larger / smaller')}" aria-label="Larger">⤢</button><button data-a="pvx" title="${T('बंद करा', 'Close')}" aria-label="Close">✕</button></div>${body}`; pv.classList.add('on'); }
 async function openDoc(p) {
-  const t = p.split('/').pop(); win(t, `<div class="b">${T('पान उघडत आहे…', 'Opening the page…')}</div>`, p);
+  const t = p.split('/').pop(); window.KNlog?.did('open', t); win(t, `<div class="b">${T('पान उघडत आहे…', 'Opening the page…')}</div>`, p);
   try { const b = await SP.blob(p); if (pvU) URL.revokeObjectURL(pvU); pvU = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if ($('#pv .b')) $('#pv .b').outerHTML = `<iframe title="${esc(t)}" src="${pvU}#view=FitH"></iframe>`; }
   catch (e) { if ($('#pv .b')) $('#pv .b').innerHTML = `${T('पान उघडले नाही', 'The page did not open')}: ${esc(e.message)}`; }
 }

@@ -40,6 +40,7 @@ async function put(p, d) {
   if (o) await call(`/lists/${listId}/items/${o.iid}/fields`, { method: 'PATCH', json: fieldsOf(p, d) });
   else { const r = await js(`/lists/${listId}/items`, { method: 'POST', json: { fields: fieldsOf(p, d) } }); cache[p] = { iid: r.id }; }
   cache[p] = { iid: cache[p].iid, d: JSON.parse(JSON.stringify(d)) }; subs.forEach(s => s());
+  window.KNlog?.did('save', [p.split('/')[0], d.kind, d.code || d.item, d.step, latin(d.name) ? d.name : d.en, d.date].filter(x => typeof x === 'string' && x).join(' · '));
 }
 const db = {
   collection: n => ({ limit() { return this; }, onSnapshot(f) { subs.push(() => f(snap(n))); if (loaded) setTimeout(() => f(snap(n))); } }),
@@ -100,6 +101,7 @@ const assets = { async upload(b, m = {}) {
     }
     if (!r) throw new Error('Upload not completed');
   }
+  window.KNlog?.did('file', name);
   return { id: `d:${did}:${r.id}`, url: r.webUrl, folder: window.KNfolder(m).join(' > ') };
 } };
 // file names and the text inside files, on this site only
@@ -131,7 +133,7 @@ window.KNfind = async q => {
   const r = await js(G + '/search/query', { method: 'POST', json: { requests: [{ entityTypes: ['driveItem'], query: { queryString: `${words} path:"${site}"` }, from: 0, size: 50 }] } });
   return (r.value?.[0]?.hitsContainers?.[0]?.hits || []).map(x => x.resource).filter(x => x?.webUrl && !/\/App Suggestions\/|\/SitePages\//.test(decodeURI(x.webUrl))).map(x => ({ name: x.name, url: x.webUrl, date: (x.lastModifiedDateTime || '').slice(0, 10), folder: decodeURIComponent(x.webUrl.slice(site.length + 1).split('/').slice(0, -1).join(' > ')).replace(/ 25HP Submersible Pump Kane Nagar Antop Hill/, '') }));
 };
-const downloads = { async save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
+const downloads = { async save({ filename, data }) { window.KNlog?.did('download', filename); const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
 const isAdmin = () => C.admins.map(a => a.toLowerCase()).includes(acc.username.toLowerCase());
 const user = { id: async () => acc.username, canEdit: async () => isAdmin(), can: async () => true, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: i === acc.username ? acc.name : (i.includes('@') ? i : '') }])) };
 
@@ -174,8 +176,9 @@ const boot = (async () => {
   if (!ready) { box('<h2>सेटअप बाकी आहे</h2><p>config.js मध्ये Application (client) ID भरा.</p>'); return new Promise(() => {}); }
   app = new msal.PublicClientApplication({ auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenant, redirectUri: location.origin + location.pathname.replace(/index\.html$/, '') }, cache: { cacheLocation: 'localStorage' } });
   await app.initialize(); const r = await app.handleRedirectPromise(); acc = r?.account || app.getAllAccounts()[0];
-  if (!acc) { box('<h2>काम प्रगती – Kane Nagar 25 HP पंप</h2><p>REMWO च्या Microsoft खात्याने sign in करा.</p><button class="btn p" id="si">Microsoft ने sign in करा</button>'); document.querySelector('#si').onclick = () => app.loginRedirect({ scopes: RW }); return new Promise(() => {}); }
+  if (!acc) { box('<h2>काम प्रगती – Kane Nagar 25 HP पंप</h2><p>REMWO च्या Microsoft खात्याने sign in करा.</p><p style="font-size:14px;color:#536273">सुरक्षेसाठी App च्या वापराची नोंद ठेवली जाते: नाव, वेळ, IP पत्ता आणि केलेले काम.</p><button class="btn p" id="si">Microsoft ने sign in करा</button>'); document.querySelector('#si').onclick = () => app.loginRedirect({ scopes: RW }); return new Promise(() => {}); }
   if (!await findList()) { setup(); return new Promise(() => {}); }
+  window.KNlog?.start(call, { name: acc.name, id: acc.username }, 'Work Progress', document.querySelector('.ver')?.textContent || '');
   await pull(); if (!cache['meta/main']) { loaded = false; setup(); return new Promise(() => {}); }
   const again = () => document.visibilityState === 'visible' && pull().catch(() => {});
   timer = setInterval(again, C.refreshSeconds * 1000); document.addEventListener('visibilitychange', again);
