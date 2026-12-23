@@ -79,9 +79,10 @@ async function drive(lib) {
   const id = (await drives)[lib]; if (!id) throw new Error('Library not found: ' + lib); return id;
 }
 const ext = (b, m) => (/\.(\w{2,5})$/.exec(m.file || '')?.[1] || (b.type || 'image/jpeg').split('/')[1]).toLowerCase().replace('jpeg', 'jpg').replace('quicktime', 'mov');
+let seq = 0; // files sent in the same moment still get different names
 function fileName(b, m) {
   const x = b.type === 'image/jpeg' ? 'jpg' : ext(b, m), d = (m.date || new Date().toLocaleDateString('en-CA')), orig = safe((m.file || '').replace(/\.\w+$/, ''));
-  if (m.cat === 'photo' || m.cat === 'video') return safe([m.item && (/^X/i.test(m.item) ? 'Extra Item ' : 'BOQ ') + m.item, m.step || (latin(m.name) ? m.name : m.cat === 'video' ? 'Video' : 'Photo'), d.split('-').reverse().join('-'), Date.now().toString(36)].filter(Boolean).join(' ')) + '.' + x;
+  if (m.cat === 'photo' || m.cat === 'video') return safe([m.item && (/^X/i.test(m.item) ? 'Extra Item ' : 'BOQ ') + m.item, m.step || (latin(m.name) ? m.name : m.cat === 'video' ? 'Video' : 'Photo'), d.split('-').reverse().join('-'), Date.now().toString(36) + (seq = (seq + 1) % 36).toString(36)].filter(Boolean).join(' ')) + '.' + x;
   return safe(d.replace(/-/g, '') + ' - ' + (latin(m.name) ? m.name : latin(orig) ? orig : 'Document') + (latin(m.ref) && !(m.name || '').includes(m.ref) ? ' - ' + m.ref.replace(/\//g, '-') : '')) + '.' + x;
 }
 const assets = { async upload(b, m = {}) {
@@ -110,7 +111,7 @@ let importing;
 window.KNimport = async on => {
   const lost = () => (cache['meta/library']?.d.list || []).filter(x => ['photo', 'video'].includes(x.cat) && /^(photos|video)\//.test(x.file || '') && !x.url);
   if (importing || !loaded || !isAdmin() || !lost().length) return;
-  importing = true; const got = {}; let n = 0, done = 0; const total = lost().length;
+  importing = true; const got = {}; let fail, n = 0, done = 0; const total = lost().length;
   const save = async () => { const L = JSON.parse(JSON.stringify(cache['meta/library'].d)); for (const x of L.list) if (got[x.id]) Object.assign(x, got[x.id]); await put('meta/library', L); };
   try {
     const dir = C.noteFolder.split('/').slice(0, -1).join('/'), fs = (await js(`/drive/root:/${enc(dir)}:/children?$select=id,name&$top=200`)).value.filter(f => /^Photo Import \d+\.bin$/.test(f.name));
@@ -120,11 +121,14 @@ window.KNimport = async on => {
       const same = (x, f) => x.file === f || /^b-/.test(x.id) && f === 'photos/before-' + x.id.slice(2) + '.jpg';
       const Q = H.map(q => ({ ...q, x: lost().find(x => same(x, q.f) && !got[x.id]) })).filter(q => q.x), Q0 = Q.length;
       await Promise.all([0, 1, 2].map(async () => { for (let q; q = Q.shift();) {
-        const { x } = q, sec = cache['sectors/' + x.sector]?.d.en || '', a = await assets.upload(new Blob([new Uint8Array(b, 4 + k + q.o, q.l)], { type: q.t }), { cat: x.cat, stage: x.stage, sector: sec, date: x.date, name: (x.en || '').replace(/(\d\d):(\d\d)/, '$1$2'), item: x.items?.[0] || '', file: q.f });
+        const { x } = q, sec = cache['sectors/' + x.sector]?.d.en || '', send = () => assets.upload(new Blob([new Uint8Array(b, 4 + k + q.o, q.l)], { type: q.t }), { cat: x.cat, stage: x.stage, sector: sec, date: x.date, name: (x.en || '').replace(/(\d\d):(\d\d)/, '$1$2'), item: x.items?.[0] || '', file: q.f });
+        let a; for (let z = 0; !a; z++) try { a = await send(); } catch (e) { if (z < 2) { await new Promise(w => setTimeout(w, 1500 * (z + 1))); continue; } fail = e; break; }
+        if (!a) continue; // one file that fails does not stop the others
         got[x.id] = { file: a.id, url: a.url, ...(x.cat === 'video' ? { thumb: 'thumb:' + a.id } : {}) }; on(++done, total); if (++n % 15 === 0) await save();
       } }));
       if (Q0) await save();
     }
+    if (fail) on(done, total, fail);
   } catch (e) { if (Object.keys(got).length) await save().catch(() => {}); on(done, total, e); }
   importing = false;
 };

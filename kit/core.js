@@ -34,7 +34,7 @@ const json = async p => JSON.parse((await (await call(at(p) + ':/content', { cac
 window.SP = {
   call, json,
   async start() {
-    app = new msal.PublicClientApplication({ auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenant, redirectUri: location.origin + location.pathname.replace(/(home|tender)\/.*$/, '') }, cache: { cacheLocation: 'localStorage' } });
+    app = new msal.PublicClientApplication({ auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenant, redirectUri: location.origin + location.pathname.replace(/(home|tender|notes)\/.*$/, '') }, cache: { cacheLocation: 'localStorage' } });
     await app.initialize(); const r = await app.handleRedirectPromise(); acc = r?.account || app.getAllAccounts()[0]; return acc && { name: acc.name, id: acc.username };
   },
   signIn: () => app.loginRedirect({ scopes: RW }),

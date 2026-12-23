@@ -1,9 +1,10 @@
+"use strict"; // keeps the names below inside this file
 // One look and one top bar for all Kane Nagar apps, after the Pratishtha Bhavan app.
 // Each app calls PB.nav({app, cur, badge}) when it draws. A new page is added in GROUPS below.
 {
-const KEY = { t: 'tender/', p: '', r: 'rate-analysis/', h: 'home/' };
-const ROOT = location.pathname.replace(/(home|tender|rate-analysis)\/.*$/, '').replace(/index\.html$/, '');
-const AN = { h: ['मुख्य पान', 'Main page'], t: ['निविदा व नियम', 'Tender and rules'], p: ['काम प्रगती', 'Work progress'], r: ['दर, मोजमाप व बिल', 'Rates, measurement and bill'] };
+const KEY = { t: 'tender/', p: '', r: 'rate-analysis/', h: 'home/', n: 'notes/' };
+const ROOT = location.pathname.replace(/(home|tender|rate-analysis|notes)\/.*$/, '').replace(/index\.html$/, '');
+const AN = { h: ['मुख्य पान', 'Main page'], t: ['निविदा व नियम', 'Tender and rules'], p: ['काम प्रगती', 'Work progress'], r: ['दर, मोजमाप व बिल', 'Rates, measurement and bill'], n: ['सूचना व बदल', 'Notes and changes'] };
 // group: [icon, name, [[app, page, icon, name, admin only], ...]]
 const GROUPS = [
   ['house', ['मुख्य पान', 'Main page'], [['h', '', 'house', ['मुख्य पान', 'Main page']]]],
@@ -12,7 +13,7 @@ const GROUPS = [
   ['ruler', ['मोजमाप व फोटो', 'Measurement and photos'], [['r', 'mb', 'ruler', ['मोजमाप नोंद', 'Record measurement']], ['r', 'mb/book', 'book-open', ['मोजमाप पुस्तक', 'Measurement book']], ['p', 'media', 'camera', ['फोटो व व्हिडिओ', 'Photos and videos']], ['r', 'mb/set', 'settings', ['मोजमाप सेटिंग', 'Measurement settings']]]],
   ['receipt-text', ['बिले, दर व साहित्य', 'Bills, rates and materials'], [['r', 'home', 'house', ['दर डॅशबोर्ड', 'Rates dashboard']], ['r', 'mb/bill', 'receipt-text', ['बिल', 'Bill']], ['r', 'items', 'clipboard-list', ['BOQ आयटम', 'BOQ items']], ['r', 'bom', 'package', ['साहित्य व मजुरी', 'Materials and labour']], ['p', 'res', 'wrench', ['साहित्य व साधने', 'Materials and tools']], ['r', 'calc', 'calculator', ['दर तयार करा', 'Make a rate']], ['r', 'rep', 'file-text', ['दर अहवाल', 'Rate reports']]]],
   ['library', ['नियम व कागदपत्रे', 'Rules and documents'], [['t', 'rules', 'scale', ['अटी व मुदती', 'Conditions and time limits']], ['r', 'rules', 'book-text', ['दर व बिलाचे नियम', 'Rules for rates and bills']], ['r', 'seq', 'git-branch', ['कामाचा क्रम', 'Work sequence']], ['p', 'docs', 'folder-open', ['पत्रे व कागदपत्रे', 'Letters and documents']], ['r', 'docs', 'library', ['DSR/DAR पाने', 'DSR/DAR pages']]]],
-  ['settings', ['ॲप: सूचना व स्थिती', 'App: notes and status'], [['p', 'set', 'settings', ['सेटिंग', 'Settings']], ['p', 'lists', 'list', ['याद्या', 'Lists']], ['p', 'log', 'history', ['कामाचा लॉग', 'Work log']], ['t', 'log', 'history', ['निविदा बदल नोंद', 'Tender change record']], ['p', 'help', 'circle-question-mark', ['मदत', 'Help']], ['t', 'store', 'database', ['माहिती साठा', 'Data storage'], 1], ['r', 'log', 'shield-check', ['प्रवेश नोंद', 'Access record'], 1]]]
+  ['settings', ['ॲप: सूचना व स्थिती', 'App: notes and status'], [['n', '', 'message-square-text', ['सूचना व बदल', 'Notes and changes']], ['p', 'set', 'settings', ['सेटिंग', 'Settings']], ['p', 'lists', 'list', ['याद्या', 'Lists']], ['p', 'log', 'history', ['कामाचा लॉग', 'Work log']], ['t', 'log', 'history', ['निविदा बदल नोंद', 'Tender change record']], ['p', 'help', 'circle-question-mark', ['मदत', 'Help']], ['t', 'store', 'database', ['माहिती साठा', 'Data storage'], 1], ['r', 'log', 'shield-check', ['प्रवेश नोंद', 'Access record'], 1]]]
 ];
 const q = (s, r = document) => r.querySelector(s), e_ = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const ic = n => PBI[n] ? `<svg class="lic" viewBox="0 0 24 24" aria-hidden="true">${PBI[n]}</svg>` : '';
@@ -26,10 +27,10 @@ function nav(o) {
   const link = (i, cls, body, t) => `<a href="${url(i)}" class="${cls}" title="${e_(t)}"${here(i) && cls.startsWith('s') ? ' aria-current="page"' : ''}${i[0] === 'p' && last.app === 'p' ? ` data-a="tab" data-v="${i[1]}"` : ''}>${body}</a>`;
   n.className = 'pbn'; n.setAttribute('aria-label', L('मुख्य मेनू', 'Main menu'));
   n.innerHTML = GROUPS.map(g => {
-    const S = g[2].filter(i => !i[4] || boss()), on = g === open, one = g[2].length === 1;
-    const b = S.reduce((s, i) => s + (i[0] === last.app && last.badge?.[i[1]] || 0), 0);
+    const bg = i => i[0] === 'n' ? window.NT?.count() || 0 : i[0] === last.app && last.badge?.[i[1]] || 0, S = g[2].filter(i => !i[4] || boss()), on = g === open, one = g[2].length === 1;
+    const b = S.reduce((s, i) => s + bg(i), 0);
     return link(S[0], 'g' + (on ? ' gon' : '') + (one ? ' one' : ''), `${one ? ic(g[0]) : `<i class="car">${on ? '▾' : '▸'}</i>`}${e_(tx(g[1]))}${one ? '' : `<b class="gn">${S.length}</b>`}${b && !on ? `<em>${b}</em>` : ''}`, tx(g[1]))
-      + (on && !one ? S.map(i => link(i, 's' + (here(i) ? ' on' : ''), `${ic(i[2])}<span>${e_(tx(i[3]))}</span>${i[0] === last.app && last.badge?.[i[1]] ? `<em>${last.badge[i[1]]}</em>` : ''}`, tx(i[3]))).join('') : '');
+      + (on && !one ? S.map(i => link(i, 's' + (here(i) ? ' on' : ''), `${ic(i[2])}<span>${e_(tx(i[3]))}</span>${bg(i) ? `<em>${bg(i)}</em>` : ''}`, tx(i[3]))).join('') : '');
   }).join('');
   fit(); bar(); alertBox();
 }
@@ -50,7 +51,7 @@ function bar() {
   const s = q('#pbq', r); s.placeholder = L('पान, अट, अधिकारी शोधा…', 'Find a page, condition, officer…'); s.setAttribute('aria-label', s.placeholder);
   // line icons in place of the older symbols
   const P = [['back', 'arrow-left'], ['fwd', 'arrow-right'], ['note', 'message-square-text'], ['notes', 'message-square-text']]; for (const [a, n] of P) { const b = q(`.pn [data-a=${a}] b`, r); swap(b, n); }
-  swap(q('[data-a=full]', r), 'maximize'); const l = q('[data-a=lang]', r); if (l && !q('small', l)) l.innerHTML = '<span>अ</span><small>A</small>'; clock();
+  swap(q('[data-a=full]', r), 'maximize'); const l = q('[data-a=lang]', r); if (l && !q('small', l)) l.innerHTML = '<span>अ</span><small>A</small>'; clock(); window.NT?.badge();
 }
 
 // ---------- days left and alerts, from the tender data in SharePoint ----------
@@ -95,7 +96,7 @@ document.addEventListener('focusin', e => { if (e.target.id === 'pbq') list(); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#pbs') && q('#pbd')) q('#pbd').hidden = true; });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && q('#pbq')) { e.preventDefault(); q('#pbq').focus(); q('#pbq').select(); return; }
-  if (e.key === 'F8') { const b = q('.pn [data-a=note],.pn [data-a=notes]'); if (b) { e.preventDefault(); b.click(); } return; }
+  if (e.key === 'F8' && !document.querySelector('#ntv')) { const b = q('.pn [data-a=note],.pn [data-a=notes]'); if (b) { e.preventDefault(); b.click(); } return; }
   if (e.target.id !== 'pbq') return; const A = [...document.querySelectorAll('#pbd a')], i = A.findIndex(a => a.className === 'cur');
   if (e.key === 'Escape') { q('#pbd').hidden = true; e.target.blur(); } else if (e.key === 'Enter') { e.preventDefault(); A[Math.max(0, i)]?.click(); }
   else if (/^Arrow(Up|Down)$/.test(e.key) && A.length) { e.preventDefault(); const j = (i + (e.key === 'ArrowDown' ? 1 : -1) + A.length) % A.length; A.forEach((a, k) => a.className = k === j ? 'cur' : ''); A[j].scrollIntoView({ block: 'nearest' }); }
@@ -120,7 +121,7 @@ go(); watch(); addEventListener('resize', fit); document.fonts?.ready.then(fit);
 window.PB = { nav,
   // called once after sign-in with the app's own SharePoint caller
   async go(call, me) {
-    who = String(me?.id || '').toLowerCase(); nav();
+    who = String(me?.id || '').toLowerCase(); nav(); window.NT?.start(call, me);
     const get = async () => { data = JSON.parse((await (await call('/drive/root:/' + '15 Site Execution - Kane Nagar Pump/13 Tender and Rules/App Data/tender_data.json'.split('/').map(encodeURIComponent).join('/') + ':/content', { cache: 'no-store' })).text()).replace(/^\ufeff/, '')); clock(); alertBox(); fit(); };
     try { await get(); } catch (e) { console.warn('Alerts not loaded: ' + e.message); }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') get().catch(() => {}); });
