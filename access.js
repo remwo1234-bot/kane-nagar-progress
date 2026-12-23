@@ -8,7 +8,7 @@ const device = () => {
   const u = navigator.userAgent, os = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone / iPad' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Other';
   return os + ', ' + (/Edg/.test(u) ? 'Edge' : /OPR/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Firefox/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Browser') + ', ' + screen.width + 'x' + screen.height;
 };
-const page = () => { const e = document.querySelector('#nav .on'); return e ? [...e.childNodes].filter(n => n.nodeType === 3 || !/^EM$/.test(n.nodeName)).map(n => n.textContent).join('').trim().slice(0, 60) : '-'; };
+const page = () => { const e = document.querySelector('#nav .on') || document.querySelector('#nav .gon'); return e ? [...e.childNodes].filter(n => n.nodeType === 3 || !/^(EM|SVG)$/i.test(n.nodeName)).map(n => n.textContent).join('').trim().slice(0, 60) : '-'; };
 async function lock(o) {
   const iv = crypto.getRandomValues(new Uint8Array(12)), d = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(o)));
   return JSON.stringify({ v: 1, k: wrap, i: b64(iv), d: b64(d) });
@@ -28,6 +28,7 @@ function tick() {
 }
 window.KNlog = {
   async start(caller, who, app, ver) {
+    window.PB?.go(caller, who);
     if (S || !C.logKey) return;
     try {
       call = caller; key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);

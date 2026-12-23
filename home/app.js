@@ -1,5 +1,5 @@
 // Main page: every app, what is due today, and the latest site entries.
-const APP = { mr: 'Kane Nagar मुख्य पान', en: 'Kane Nagar main page', ic: '🏠', ver: 'v1.1', home: 1 };
+const APP = { mr: 'Kane Nagar मुख्य पान', en: 'Kane Nagar main page', ic: '🏠', ver: 'v4.0', home: 1 };
 const APPS = [
   ['tender', '📜', ['निविदा व नियम', 'Tender and rules'], ['अटी, मुदती, हक्क आणि प्रत्येक पत्राचा प्रवास', 'Conditions, time limits, rights and the journey of each letter'], '../tender/', ['अट उघडा, काम झाल्यावर "पूर्ण" करा, अडथळा आल्यास टप्पा जोडा.', 'Open a condition, mark it done when finished, add a step when there is an obstacle.'], ['मुदती आणि इशारे इथूनच या मुख्य पानावर येतात.', 'The time limits and alerts on this main page come from here.']],
   ['progress', '📊', ['काम प्रगती', 'Work progress'], ['रोजचे काम, फोटो, Gantt', 'Daily work, photos, Gantt chart'], '../', ['साईटवर झालेले काम, फोटो आणि साहित्य रोज नोंदवा.', 'Record site work, photos and material each day.'], ['मोजमाप, बिल आणि मुदतवाढ यांना याचा पुरावा लागतो.', 'Measurement, bills and extension of time need this as evidence.']],
@@ -19,7 +19,7 @@ const STEP = {"submit":["मेक / TDS सादर","Make / TDS submitted"],"
 let recent = null;
 function draw() {
   const C = D.cards.filter(c => !c.del), L = C.filter(c => ['red', 'yel'].includes(level(c)) || stuck(c)).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1), due = fact('due'), all = days(fact('start'), due), left = days(today(), due), used = Math.max(0, Math.min(1, 1 - left / all)), now = stageNow(), G = Object.keys(STG), on = APPS.filter(a => typeof a[4] === 'string'), soon = APPS.filter(a => typeof a[4] !== 'string'), R = 64, P = 2 * Math.PI * R;
-  $('#nav').innerHTML = `<a class="on" href="#">🏠 ${T('मुख्य पान', 'Main page')}</a>` + on.map(a => `<a href="${a[4]}">${a[1]} ${H(a[2])}</a>`).join('');
+  PB.nav({ app: 'h', cur: '' }); PB.set(D);
   $('#main').innerHTML = `<div class="card hero"><div class="dial"><svg viewBox="0 0 148 148" aria-hidden="true"><circle cx="74" cy="74" r="${R}" fill="none" stroke="#e1e8f0" stroke-width="13"/><circle cx="74" cy="74" r="${R}" fill="none" stroke="${left <= 7 ? 'var(--late)' : left <= 15 ? '#f2a600' : 'var(--blue)'}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${P * used} ${P}"/></svg><div><strong class="num">${Math.abs(left)}</strong><small>${left < 0 ? T('दिवस उशीर', 'days late') : T('दिवस उरले', 'days left')}</small></div></div>
 <div><div class="row"><h1 style="font-size:23px">${T('Kane Nagar 25 HP पंप', 'Kane Nagar 25 HP pump')}</h1>${hp('days')}</div><p class="mut">${T('काम पूर्ण करायची तारीख', 'Date to finish')}: <b class="num" style="color:var(--ink)">${dmy(due)}</b> · ${T(`${all} पैकी ${days(fact('start'), today())} दिवस गेले`, `${days(fact('start'), today())} of ${all} days used`)}</p>
 <div class="row" style="margin-top:12px"><b>${T('काम कुठपर्यंत आले', 'How far the work has come')}</b>${hp('stage')}</div><div class="st" style="margin-top:8px">${G.map((g, i) => `<a href="../tender/#/plan" class="${g === now ? 'now' : i < G.indexOf(now) ? 'ok' : ''}"><i>${i < G.indexOf(now) ? '✓' : i + 1}</i>${H(STG[g])}</a>`).join('')}</div></div></div>

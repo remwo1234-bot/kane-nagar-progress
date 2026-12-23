@@ -71,8 +71,7 @@ function homeMb() { const c = billOf(null), v = r2(D.items.reduce((a, i) => a + 
 const MSUB = [['', '✍️', ['मोजमाप नोंद', 'Record']], ['book', '📖', ['मोजमाप पुस्तक (पानानुसार)', 'Measurement book (by page)']], ['bill', '🧾', ['बिल', 'Bill']], ['set', '⚙️', ['सेटिंग', 'Settings']]];
 const langSel = () => `<select id="dl" style="width:auto" aria-label="${T('कागदाची भाषा', 'Language of the paper')}"><option value="1" ${DL ? 'selected' : ''}>English</option><option value="0" ${DL ? '' : 'selected'}>मराठी</option></select>`;
 V.mb = (a = '', b) => {
-  const sub = `<div class="sub">${MSUB.map(m => `<a class="pill ${(MSUB.some(x => x[0] === a) ? a : '') === m[0] ? 'on' : ''}" href="#/mb/${m[0]}">${m[1]} ${H(m[2])}</a>`).join('')}</div>`;
-  return sub + (a === 'book' ? vBook(+b || 1) : a === 'bill' ? vBill(b) : a === 'set' ? vSet() : vRec(it(a) ? a : null));
+  return (a === 'book' ? vBook(+b || 1) : a === 'bill' ? vBill(b) : a === 'set' ? vSet() : vRec(it(a) ? a : null));
 };
 function vRec(c) {
   const pk = `<div class="card"><h2>${T('कोणत्या आयटमचे मोजमाप?', 'Which item?')}</h2><div class="pk">${D.items.map(i => `<a class="${i.c === c ? 'on' : ''}" href="#/mb/${i.c}">${pic(i.ic, 's')}<span><b>${i.c}</b> ${H(i.n)}<br><span class="num">${fq(i, doneQ(i.c))} / ${Q(i.q)} ${H(i.u)}</span>${mbar(i)}</span></a>`).join('')}</div></div>`;

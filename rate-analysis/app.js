@@ -1,5 +1,5 @@
 // Rate analysis page: BOQ items against DSR / DAR and specifications. All rates come from SharePoint; none are kept in this file.
-const VER = 'v1.3', $ = (s, r = document) => r.querySelector(s), main = $('#main');
+const VER = 'v4.0', $ = (s, r = document) => r.querySelector(s), main = $('#main');
 let D, me, en = 0, F = { q: '', src: 'all', merge: false }, W = null, saved = null;
 try { en = +localStorage.raLang || 0; } catch (e) {}
 const T = (m, e) => en ? e : m, X = a => Array.isArray(a) ? a[en] : a ?? '';
@@ -216,8 +216,8 @@ pv.addEventListener('pointerdown', e => { const h = e.target.closest('.h'); if (
 // ---------- routing and actions ----------
 const route = () => (location.hash.slice(2) || 'home').split('/').map(decodeURIComponent);
 function draw(keep) {
-  if (!D) return; const [p, a, b] = route(), y = scrollY; document.documentElement.lang = en ? 'en' : 'mr'; $('#ttl').textContent = T('दर विश्लेषण – Kane Nagar 25 HP पंप', 'Rate Analysis – Kane Nagar 25 HP Pump'); document.title = $('#ttl').textContent;
-  document.querySelectorAll('[data-t]').forEach(e => e.textContent = e.dataset.t.split('|')[en]); $('#nav').innerHTML = TABS.map(t => `<a href="#/${t[0]}" class="${p === t[0] || p === 'item' && t[0] === 'items' ? 'on' : ''}">${t[1]} ${H(t[2])}</a>`).join('');
+  if (!D) return; const [p, a, b] = route(), y = scrollY; document.documentElement.lang = en ? 'en' : 'mr'; $('#ttl').textContent = T('दर विश्लेषण – Kane Nagar 25 HP पंप', 'Rate Analysis – Kane Nagar 25 HP Pump');
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = e.dataset.t.split('|')[en]); PB.nav({ app: 'r', cur: p === 'item' ? 'items' : p === 'mb' ? ['book', 'bill', 'set'].includes(a) ? 'mb/' + a : 'mb' : V[p] ? p : 'home' });
   main.innerHTML = (V[p] || V.home)(a, b); $('#tip').style.display = 'none'; keep ? scrollTo(0, y) : scrollTo(0, 0);
   if (AFTER[p]) AFTER[p](a, b); if (p === 'bom') btab(); if (p === 'seq') flow(workFlow(), $('#wf')); if (p === 'calc') { wshow(); wlist(); }
   if (p === 'rules') { flow(`flowchart LR\n${CL}\nA["📝 ${T('आदेश / काम उद्भवणे', 'Order / occurrence')}"]:::a-->B["🧮 ${T('दर विश्लेषण व tax-paid बिले<br/>15 दिवसांत', 'Rate analysis and tax-paid bills<br/>within 15 days')}"]:::r-->C["🏛 ${T('Engineer-in-Charge चा निर्णय<br/>60 दिवसांत', 'Decision of Engineer-in-Charge<br/>within 60 days')}"]:::d-->E["✖ ${T('करार ÷ अंदाज', 'Contract ÷ estimate')}<br/>${(D.contract / D.ecpt).toFixed(4)}"]:::e-->Z["💰 ${T('Extra item चा दर', 'Rate of extra item')}"]:::t\nB-->P["🧾 ${T('तोपर्यंत invoice वर<br/>तात्पुरता दर', 'Provisional rate<br/>on invoice until then')}"]:::f`, $('#rf')); }

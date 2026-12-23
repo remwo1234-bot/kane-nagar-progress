@@ -1,5 +1,5 @@
 // Tender and rules: conditions, time limits, rights, and the journey of each matter from start to finish. All text comes from SharePoint.
-const APP = { mr: 'निविदा व नियम – Kane Nagar', en: 'Tender and rules – Kane Nagar', ic: '📜', ver: 'v1.1' };
+const APP = { mr: 'निविदा व नियम – Kane Nagar', en: 'Tender and rules – Kane Nagar', ic: '📜', ver: 'v4.0' };
 const TABS = [['dash', '🏠', ['डॅशबोर्ड', 'Dashboard']], ['plan', '📅', ['संपूर्ण कालरेषा', 'Full timeline']], ['rules', '⚖️', ['अटी व मुदती', 'Conditions and time limits']], ['trips', '🛣️', ['प्रवास', 'Journeys']], ['facts', '📋', ['निविदा माहिती', 'Tender facts']], ['people', '👥', ['अधिकारी व स्पर्धक', 'Officers and bidders']], ['log', '🗂️', ['बदल नोंद', 'Change record']], ['store', '🗄️', ['माहिती साठा', 'Data storage'], 1]];
 const G = { a: ['🚩', ['कामाची सुरुवात', 'Starting the work']], b: ['✅', ['मंजुरी व साहित्य', 'Approval and material']], c: ['🔧', ['साईटवरील काम', 'Site work']], d: ['👷', ['कामगार', 'Labour']], e: ['⏳', ['मुदत व मुदतवाढ', 'Time and extension']], f: ['🧾', ['बिल व payment', 'Bill and payment']], g: ['🏁', ['काम पूर्ण व नंतर', 'Completion and after']], h: ['⚖️', ['मतभेद', 'Disputes']], x: ['➕', ['इतर', 'Other']] };
 let F = { g: '', s: '', q: '' };
@@ -89,7 +89,7 @@ const one = c => `<div class="row"><a class="btn" href="#/rules">◀ ${T('सर
 ${rule(c)}<div class="g2"><div class="card"><h2>➡️ ${T('पुढे काय', 'What comes next')}</h2><p style="margin-top:6px">${H(c.next) || '–'}</p></div><div class="card"><h2>⚠️ ${T('न केल्यास', 'If it is not done')}</h2><p style="margin-top:6px">${H(c.miss) || '–'}</p></div></div>${c.use ? `<div class="card"><h2>💡 ${T('उपयोग', 'Use')}</h2><p style="margin-top:6px">${H(c.use)}</p></div>` : ''}<div class="card"><div class="row"><h2>🛣️ ${T('प्रवास', 'Journey')}</h2>${hp('trip')}</div>${journey(c) || `<p class="mut">${T('अजून टप्पा नाही. "टप्पा जोडा" दाबून सुरुवात नोंदवा.', 'No steps yet. Press "Add step" to record the start.')}</p>`}</div>`;
 function draw() {
   const [t, id] = route(), k = PG[t] ? t : 'dash'; helpClose();
-  if (k !== draw.k) { U = draw.k ? 0 : U; draw.k = k; } $('#nav').innerHTML = TABS.filter(x => !x[3] || admin()).map(x => `<a href="#/${x[0]}" class="${x[0] === k ? 'on' : ''}">${x[1]} ${H(x[2])}</a>`).join(''); $('#main').innerHTML = PG[k](id); roads(); $('#nav .on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (k !== draw.k) { U = draw.k ? 0 : U; draw.k = k; } PB.nav({ app: 't', cur: k }); PB.set(D); $('#main').innerHTML = PG[k](id); roads();
 }
 addEventListener('hashchange', () => { if (D) { draw(); scrollTo(0, 0); } });
 document.fonts?.ready.then(() => D && roads());
