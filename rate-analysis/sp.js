@@ -1,0 +1,32 @@
+// Reads and saves the rate analysis files in SharePoint through Microsoft Graph, as the signed-in person.
+{
+const C = window.KN, SITE = `https://graph.microsoft.com/v1.0/sites/${C.siteId}`, RW = ['Sites.ReadWrite.All'], ROOT = '15 Site Execution - Kane Nagar Pump/11 Rate Analysis - DSR DAR';
+let app, acc; const enc = s => s.split('/').map(encodeURIComponent).join('/');
+async function token() {
+  try { return (await app.acquireTokenSilent({ scopes: RW, account: acc })).accessToken; }
+  catch (e) { if (!(e instanceof msal.InteractionRequiredAuthError)) throw e; await app.acquireTokenRedirect({ scopes: RW, account: acc }); return new Promise(() => {}); }
+}
+async function call(u, o = {}) {
+  const t = await token();
+  for (let n = 0; ; n++) {
+    const r = await fetch(SITE + u, { ...o, headers: { Authorization: 'Bearer ' + t, ...o.headers } });
+    if ((r.status === 429 || r.status === 503) && n < 3) { await new Promise(q => setTimeout(q, 1000 * (+r.headers.get('Retry-After') || 2 ** n))); continue; }
+    if (r.ok) return r;
+    const e = new Error((await r.json().catch(() => null))?.error?.message || 'HTTP ' + r.status); e.status = r.status; throw e;
+  }
+}
+const at = p => `/drive/root:/${enc(ROOT + '/' + p)}`;
+window.SP = {
+  async start() {
+    app = new msal.PublicClientApplication({ auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenant, redirectUri: location.origin + location.pathname.replace(/rate-analysis\/.*$/, '') }, cache: { cacheLocation: 'localStorage' } });
+    await app.initialize(); const r = await app.handleRedirectPromise(); acc = r?.account || app.getAllAccounts()[0]; return acc && { name: acc.name, id: acc.username };
+  },
+  signIn: () => app.loginRedirect({ scopes: RW }),
+  json: async p => JSON.parse((await (await call(at(p) + ':/content')).text()).replace(/^\ufeff/, '')),
+  blob: async p => (await call(at(p) + ':/content')).blob(),
+  link: async p => (await (await call(at(p) + '?$select=webUrl')).json()).webUrl,
+  list: async p => { try { return (await (await call(at(p) + ':/children?$select=name,webUrl,lastModifiedDateTime&$top=200')).json()).value; } catch (e) { if (e.status === 404) return []; throw e; } },
+  put: async (p, b, type) => (await call(at(p) + ':/content', { method: 'PUT', headers: { 'Content-Type': type }, body: b })).json(),
+  note: async (name, text) => (await call(`/drive/root:/${enc(C.noteFolder + '/' + name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '\ufeff' + text })).json()
+};
+}
