@@ -40,7 +40,15 @@ const urls = {}, pic = id => urls[id] ||= call('/drive/root:/' + enc(`${DIR}/Scr
 const fill = r => $$('img[data-shot]', r).forEach(async i => { const id = i.dataset.shot; i.removeAttribute('data-shot'); try { i.src = await pic(id); } catch (e) { i.alt = L('चित्र उघडले नाही', 'The picture did not open'); } wires(); });
 const script = u => new Promise((y, n) => { if (window.modernScreenshot) return y(); const s = document.createElement('script'); s.src = u; s.onload = y; s.onerror = () => n(new Error('screenshot.js')); document.head.append(s); });
 const KIT = document.currentScript.src.replace(/notes\.js.*$/, '');
-let FONT; const font = async () => { if (FONT == null) try { FONT = await (await fetch($('link[href*="fonts.googleapis.com/css"]').href)).text(); } catch (e) { FONT = ''; } return FONT ? { font: { cssText: FONT } } : {}; };
+let FONT; // the page's own font goes inside the picture; without it words overlap
+async function font() {
+  if (FONT == null) try {
+    const css = await (await fetch($('link[href*="fonts.googleapis.com/css"]').href)).text(), F = [...css.matchAll(/\/\* ([\w-]+) \*\/\s*(@font-face\s*\{[^}]*\})/g)].filter(m => ['devanagari', 'latin'].includes(m[1])), got = {};
+    const data = u => got[u] ||= fetch(u).then(r => r.blob()).then(b => new Promise((y, n) => { const f = new FileReader(); f.onload = () => y(f.result); f.onerror = n; f.readAsDataURL(b); }));
+    FONT = (await Promise.all(F.map(async m => { const u = /url\(([^)]+)\)/.exec(m[2])[1].replace(/["']/g, ''); return m[2].replace(/url\([^)]+\)/, `url(${await data(u)})`); }))).join('\n');
+  } catch (e) { FONT = ''; }
+  return { font: FONT ? { cssText: FONT } : false };
+}
 const OUT = new Set(['toast', 'ntv', 'ntb', 'tip', 'ntw']), svg_ = e => e.tagName.toLowerCase() === 'svg';
 async function drawSvg(s, g) {
   const r = s.getBoundingClientRect(), c = s.cloneNode(true), A = [s, ...s.querySelectorAll('*')], B = [c, ...c.querySelectorAll('*')]; if (!r.width || !s.childElementCount) return;
@@ -63,7 +71,7 @@ async function grab() {
   const skip = new Set([...D, ...up]), keep = n => !(n.id && OUT.has(n.id)) && n.tagName !== 'SCRIPT' && n.tagName !== 'IFRAME', out = document.createElement('canvas'), k = Math.min(1.5, Math.max(1, devicePixelRatio || 1)); out.width = W * k; out.height = H * k;
   const g = out.getContext('2d'); g.scale(k, k); g.fillStyle = bg; g.fillRect(0, 0, W, H); const spots = places();
   const old = LY.map(e => [e, e.style.visibility]); old.forEach(([e]) => e.style.visibility = 'hidden'); let base;
-  try { base = await M.domToCanvas(document.body, { width: W, height: H, scale: k, backgroundColor: bg, filter: n => keep(n) && !skip.has(n), style: { transform: `translate(${-X}px,${-Y}px)`, transformOrigin: '0 0', width: document.body.clientWidth + 'px' }, timeout: 25000, ...fo }); } finally { old.forEach(([e, v]) => e.style.visibility = v); }
+  try { base = await M.domToCanvas(document.body, { width: W, height: H, scale: k, backgroundColor: bg, filter: n => keep(n) && !skip.has(n), style: { transform: `translate(${-X}px,${-Y}px)`, transformOrigin: '0 0', margin: 0, width: document.body.clientWidth + 'px' }, timeout: 25000, ...fo }); } finally { old.forEach(([e, v]) => e.style.visibility = v); }
   g.drawImage(base, 0, 0, W, H);
   const layer = async (e, f) => { if (svg_(e)) return drawSvg(e, g).catch(() => {}); try { const r = e.getBoundingClientRect(), c = await M.domToCanvas(e, { scale: k, filter: n => keep(n) && (n === e || !skip.has(n)), timeout: 15000, features: { restoreScrollPosition: true }, style: { margin: 0, overflow: 'hidden', width: r.width + 'px', height: r.height + 'px', maxWidth: 'none', maxHeight: 'none' }, ...fo }); g.drawImage(c, r.left, r.top, r.width, r.height); } catch (x) { console.warn('Note layer', e.id || e.tagName, x); } };
   for (const e of LY) await layer(e); for (const e of D) { g.fillStyle = '#0b1a2e99'; g.fillRect(0, 0, W, H); await layer(e); } for (const e of up) await layer(e);
