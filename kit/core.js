@@ -46,6 +46,9 @@ window.SP = {
       catch (e) { if ((e.status !== 412 && e.status !== 409) || n > 4) throw e; await new Promise(q => setTimeout(q, 400 * (n + 1))); }
     }
   },
+  // the signed-in person's own OneDrive, and facts about a file
+  mine: async p => JSON.parse((await (await call(`${G}/me/drive/root:/${enc(p)}:/content`, { cache: 'no-store' })).text()).replace(/^\ufeff/, '')),
+  async info(p) { const i = await (await call(at(p) + '?$select=id,size,lastModifiedDateTime,lastModifiedBy', { cache: 'no-store' })).json(), v = await (await call(at(p) + ':/versions?$select=id')).json(); return { size: i.size, at: i.lastModifiedDateTime, by: i.lastModifiedBy?.user?.displayName, ver: v.value.length }; },
   file: async u => (await call(`${G}/shares/u!${btoa(unescape(encodeURIComponent(u))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-')}/driveItem/content`)).blob(),
   note: (name, text) => call(`/drive/root:/${enc(C.noteFolder + '/' + name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '\ufeff' + text })
 };
@@ -53,7 +56,7 @@ window.SP = {
 
 // ---------- help windows: hover shows, press pins, drag moves, a flexible S line stays joined ----------
 const HELP = {}; // key -> () => [title, [[heading, text], ...]]
-const hp = k => `<button type="button" class="hp" data-h="${esc(k)}" aria-label="${T('मदत', 'Help')}">?</button>`;
+const hp = k => `<button type="button" class="hp" data-h="${esc(k)}" aria-label="${T('मदत', 'Help')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9.6 9.6a2.45 2.45 0 1 1 3.5 2.2c-.8.4-1.1.9-1.1 1.7"/><path d="M12 16.4v.01" stroke-width="2.4"/></svg></button>`;
 {
 const open = new Map(); let wires, raf; // key -> {el, src, pin}
 const line = () => {
@@ -64,7 +67,7 @@ const line = () => {
     let d;
     if (side != null) { const x2 = side, y2 = Math.min(b.bottom - 18, b.top + 24), m = Math.max(46, Math.abs(x2 - x1) * .6) * (x2 > x1 ? 1 : -1); d = `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`; }
     else { const x2 = b.left + b.width / 2, y2 = b.top > y1 ? b.top : b.bottom, m = Math.max(34, Math.abs(y2 - y1) * .6) * (y2 > y1 ? 1 : -1); d = `M${x1} ${y1}C${x1} ${y1 + m} ${x2} ${y2 - m} ${x2} ${y2}`; }
-    h += `<path d="${d}"/>` + (matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<circle r="5"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>`);
+    h += `<path d="${d}"/>` + (matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<circle r="2.6"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>`);
   }
   wires.innerHTML = h;
 };
@@ -77,9 +80,9 @@ function show(src) {
   // inside a dialog the window must live in the dialog, or it stays behind it
   const host = src.closest('dialog') || document.body; if (!wires || wires.parentNode !== host) { wires ??= document.createElementNS('http://www.w3.org/2000/svg', 'svg'); wires.id = 'wires'; host.append(wires); }
   const el = document.createElement('div'); el.className = 'hw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', c[0]);
-  el.innerHTML = `<div class="hh"><span>${esc(c[0])}</span><button type="button" data-pin aria-pressed="false" title="${T('उघडे ठेवा', 'Keep open')}">📌</button><button type="button" data-x title="${T('बंद करा', 'Close')}" aria-label="${T('बंद करा', 'Close')}">✕</button></div><dl>${c[1].filter(r => r && r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`;
-  host.append(el); const a = src.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, right = a.right + 70 + w < innerWidth, left = a.left - 70 - w > 0;
-  let x = right ? a.right + 70 : left ? a.left - 70 - w : Math.max(10, Math.min(innerWidth - w - 10, a.left - w / 2)), y = right || left ? a.top + 30 : a.bottom + 44 + h < innerHeight ? a.bottom + 44 : a.top - 44 - h;
+  el.innerHTML = `<div class="hh"><span>${esc(c[0])}</span><button type="button" data-pin aria-pressed="false" title="${T('उघडे ठेवा', 'Keep open')}">📌</button><button type="button" data-x title="${T('बंद करा', 'Close')}" aria-label="${T('बंद करा', 'Close')}">✕</button></div>${c[2] || ''}<dl>${c[1].filter(r => r && r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`;
+  host.append(el); const a = src.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, right = a.right + 56 + w < innerWidth, left = a.left - 56 - w > 0;
+  let x = right ? a.right + 56 : left ? a.left - 56 - w : Math.max(10, Math.min(innerWidth - w - 10, a.left - w / 2)), y = right || left ? a.top + 30 : a.bottom + 44 + h < innerHeight ? a.bottom + 44 : a.top - 44 - h;
   const put = (l, t) => { el.style.left = Math.max(4, Math.min(innerWidth - w - 4, l)) + 'px'; el.style.top = Math.max(4, Math.min(innerHeight - Math.min(h, 60), t)) + 'px'; redraw(); };
   put(x, Math.max(8, Math.min(innerHeight - h - 8, y)));
   const o = { el, src, pin: false }; open.set(k, o);
@@ -98,6 +101,17 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && open.size)
 addEventListener('scroll', redraw, { passive: true, capture: true }); addEventListener('resize', redraw);
 window.helpRedraw = redraw; window.helpClose = () => [...open.keys()].forEach(close);
 }
+
+// ---------- a sum shown step by step, so a number explains itself ----------
+const sum = (steps, bar) => `<div class="sum">${steps.map(s => `<div class="${s[3] || ''}"><span>${esc(s[0])}</span><b class="num">${esc(s[1])}</b>${s[2] ? `<small>${esc(s[2])}</small>` : ''}</div>`).join('')}${bar ? `<div class="bar" role="img" aria-label="${esc(bar[1])}"><i style="width:${Math.max(0, Math.min(100, bar[0]))}%"></i></div><small class="mut">${esc(bar[1])}</small>` : ''}</div>`;
+const fact = id => D.facts.find(f => f.id === id).v;
+// how the days left are worked out: from the start date to the limit
+function dayBox(start, limit, why) {
+  const all = days(start, limit), used = days(start, today()), left = days(today(), limit);
+  return sum([...why, [T('आजची तारीख', 'Today'), dmy(today()), T(`${used} दिवस गेले`, `${used} days used`)], [left < 0 ? T('उशीर', 'Late by') : T('उरलेले दिवस', 'Days left'), Math.abs(left), '', 'res']], [used / all * 100, T(`एकूण ${all} दिवस: ${used} गेले, ${Math.max(0, left)} उरले`, `${all} days in all: ${used} used, ${Math.max(0, left)} left`)]);
+}
+const loaBox = () => dayBox(fact('start'), fact('due'), [[T('LOA ची तारीख', 'Date of LOA'), dmy(fact('loa'))], [T('सुरुवात', 'Start'), dmy(fact('start')), T('LOA नंतरचा 10 वा दिवस', '10th day after the LOA')], [T('शेवटची तारीख', 'Last date'), dmy(fact('due')), T('सुरुवातीपासून 2 महिने', '2 months from the start')]]);
+const admin = () => (KN.admins || []).includes(String(me?.id).toLowerCase());
 
 // ---------- journey: start, steps, obstacles, solved, finish ----------
 const JK = { start: ['🚩', '#1757ac', ['सुरुवात', 'Start']], step: ['➡️', '#4d6a8c', ['पुढचा टप्पा', 'Step']], stop: ['⛔', '#c62f2f', ['अडथळा', 'Obstacle']], ok: ['🔓', '#a85a00', ['अडथळा सुटला', 'Obstacle solved']], end: ['🏁', '#1c8a4c', ['पूर्ण', 'Finish']] };
