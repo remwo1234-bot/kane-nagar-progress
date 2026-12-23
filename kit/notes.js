@@ -64,8 +64,18 @@ function places() {
   }
   return P;
 }
-async function grab() {
-  await script(KIT + 'screenshot.js?v=410'); const M = window.modernScreenshot, W = innerWidth, H = innerHeight, X = scrollX, Y = scrollY, bg = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#fff', fo = await font();
+// words that stand on one line stay on one line in the picture too (screens with 110% or 125% scaling round widths)
+function oneLine() {
+  const O = []; for (const e of $$('body *')) {
+    if (e.closest('svg,#ntv,script') || ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue; const b = e.getBoundingClientRect(); if (!b.height || b.bottom < 0 || b.top > innerHeight) continue;
+    const c = getComputedStyle(e), h = c.display === 'inline' ? b.height : b.height - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) - parseFloat(c.borderTopWidth) - parseFloat(c.borderBottomWidth), t = document.createRange(); t.selectNodeContents(e); const y = [...t.getClientRects()].map(q => q.top + q.height / 2);
+    if (c.whiteSpace === 'normal' && y.length && Math.max(...y) - Math.min(...y) < parseFloat(c.fontSize) * .8 && h) O.push([e, e.style.whiteSpace]);
+  }
+  O.forEach(([e]) => e.style.whiteSpace = 'nowrap'); return () => O.forEach(([e, v]) => e.style.whiteSpace = v);
+}
+async function grab() { await script(KIT + 'screenshot.js?v=410'); const back = oneLine(); try { return await grab1(); } finally { back(); } }
+async function grab1() {
+  const M = window.modernScreenshot, W = innerWidth, H = innerHeight, X = scrollX, Y = scrollY, bg = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#fff', fo = await font();
   const on = e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return !OUT.has(e.id) && c.display !== 'none' && c.visibility !== 'hidden' && ['fixed', 'sticky'].includes(c.position) && r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < H; };
   const D = $$('dialog[open]').filter(e => !OUT.has(e.id)), up = $$('.hw,#wires'), LY = [...document.body.children].filter(e => !['SCRIPT', 'DIALOG'].includes(e.tagName) && !up.includes(e) && on(e)).sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0));
   const skip = new Set([...D, ...up]), keep = n => !(n.id && OUT.has(n.id)) && n.tagName !== 'SCRIPT' && n.tagName !== 'IFRAME', out = document.createElement('canvas'), k = Math.min(1.5, Math.max(1, devicePixelRatio || 1)); out.width = W * k; out.height = H * k;
