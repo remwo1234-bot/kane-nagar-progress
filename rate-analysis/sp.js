@@ -15,7 +15,8 @@ async function call(u, o = {}) {
     const e = new Error((await r.json().catch(() => null))?.error?.message || 'HTTP ' + r.status); e.status = r.status; throw e;
   }
 }
-const at = p => `/drive/root:/${enc(ROOT + '/' + p)}`;
+// a path that starts with ../ is a neighbour of the rate analysis folder
+const at = p => `/drive/root:/${enc(p.startsWith('../') ? ROOT.replace(/\/[^/]*$/, '/') + p.slice(3) : ROOT + '/' + p)}`;
 window.SP = {
   async start() {
     app = new msal.PublicClientApplication({ auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenant, redirectUri: location.origin + location.pathname.replace(/rate-analysis\/.*$/, '') }, cache: { cacheLocation: 'localStorage' } });
@@ -26,6 +27,16 @@ window.SP = {
   blob: async p => (await call(at(p) + ':/content')).blob(),
   link: async p => (await (await call(at(p) + '?$select=webUrl')).json()).webUrl,
   list: async p => { try { return (await (await call(at(p) + ':/children?$select=name,webUrl,lastModifiedDateTime&$top=200')).json()).value; } catch (e) { if (e.status === 404) return []; throw e; } },
+  // a shared record: read with its tag, change it, and save only if nobody else saved meanwhile
+  async shared(p, make, change) {
+    for (let n = 0; ; n++) {
+      let d, tag; try { tag = (await (await call(at(p) + '?$select=id,eTag')).json()).eTag; d = await this.json(p); } catch (e) { if (e.status !== 404) throw e; d = make(); }
+      if (!change) return d; const r = change(d); if (r === false) return d;
+      try { await call(at(p) + ':/content' + (tag ? '' : '?@microsoft.graph.conflictBehavior=fail'), { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(tag ? { 'If-Match': tag } : {}) }, body: JSON.stringify(d) }); return d; }
+      catch (e) { if ((e.status !== 412 && e.status !== 409) || n > 4) throw e; await new Promise(q => setTimeout(q, 400 * (n + 1))); }
+    }
+  },
+  pdf: async p => (await call(at(p) + ':/content?format=pdf')).blob(),
   put: async (p, b, type) => (await call(at(p) + ':/content', { method: 'PUT', headers: { 'Content-Type': type }, body: b })).json(),
   note: async (name, text) => (await call(`/drive/root:/${enc(C.noteFolder + '/' + name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '\ufeff' + text })).json()
 };

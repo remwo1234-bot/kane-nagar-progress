@@ -1,5 +1,5 @@
 // Rate analysis page: BOQ items against DSR / DAR and specifications. All rates come from SharePoint; none are kept in this file.
-const VER = 'v1.0', $ = (s, r = document) => r.querySelector(s), main = $('#main');
+const VER = 'v1.1', $ = (s, r = document) => r.querySelector(s), main = $('#main');
 let D, me, en = 0, F = { q: '', src: 'all', merge: false }, W = null, saved = null;
 try { en = +localStorage.raLang || 0; } catch (e) {}
 const T = (m, e) => en ? e : m, X = a => Array.isArray(a) ? a[en] : a ?? '';
@@ -20,7 +20,7 @@ const it = c => D.items.find(i => i.c === c), one = i => ['exact', 'near'].inclu
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 4500); };
 const lib = u => lib[u] ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete lib[u]; no(new Error(T('इंटरनेट तपासा', 'Check the internet connection'))); }; document.head.append(s); });
 const doc = (p, h) => `<button class="dc" data-doc="${esc(p)}"><span>PDF</span><b>${h || esc(p.split('/').pop().replace(/\.pdf$/, ''))}</b></button>`;
-const TABS = [['home', '🏠', ['डॅशबोर्ड', 'Dashboard']], ['items', '📋', ['BOQ आयटम', 'BOQ items']], ['bom', '📦', ['साहित्य व मजुरी', 'Materials and labour']], ['seq', '🔀', ['कामाचा क्रम', 'Work sequence']], ['calc', '🧮', ['दर तयार करा', 'Make a rate']], ['rules', '⚖️', ['नियम व मुदती', 'Rules and time limits']], ['docs', '📚', ['कागदपत्रे', 'Documents']]];
+const TABS = [['home', '🏠', ['डॅशबोर्ड', 'Dashboard']], ['items', '📋', ['BOQ आयटम', 'BOQ items']], ['bom', '📦', ['साहित्य व मजुरी', 'Materials and labour']], ['seq', '🔀', ['कामाचा क्रम', 'Work sequence']], ['calc', '🧮', ['दर तयार करा', 'Make a rate']], ['mb', '📏', ['मोजमाप व बिल', 'Measurement and bill']], ['rep', '📑', ['अहवाल', 'Reports']], ['rules', '⚖️', ['नियम व मुदती', 'Rules and time limits']], ['docs', '📚', ['कागदपत्रे', 'Documents']]];
 
 // ---------- charts ----------
 function chDiff() {
@@ -44,7 +44,7 @@ async function flow(src, el) {
   } catch (e) { if (el.isConnected) el.innerHTML = `<p class="mut">${T('आकृती उघडली नाही', 'The diagram did not open')}: ${esc(e.message)}</p>`; }
 }
 const CL = 'classDef a fill:#dbe9fb,stroke:#1757ac,color:#16202b\nclassDef b fill:#fde9dc,stroke:#d9580f,color:#16202b\nclassDef c fill:#d8f5ee,stroke:#008f73,color:#16202b\nclassDef d fill:#fff1c9,stroke:#c98a00,color:#16202b\nclassDef e fill:#fbe3ee,stroke:#c94f82,color:#16202b\nclassDef f fill:#dcf1df,stroke:#008a17,color:#16202b\nclassDef t fill:#0f4a96,stroke:#0f4a96,color:#fff\nclassDef g fill:#eef1f5,stroke:#7a8a9c,color:#16202b\nclassDef r fill:#fbdede,stroke:#c62f2f,color:#16202b';
-const ml = s => X(s).replace(/["()#;]/g, ' ');
+const ml = s => X(s).replace(/;/g, ',').replace(/["()#;]/g, ' ');
 function rateFlow(d) {
   const c = calc(d), p = d.per, v = x => '₹' + R(x / p);
   return `flowchart LR\n${CL}\nM["📦 ${T('साहित्य', 'Material')}<br/>${v(c.mat)}"]:::a-->C["🚚 ${T('वाहतूक 1%', 'Cartage 1%')}<br/>${v(c.cart)}"]:::b-->A["➕ ${T('एकूण', 'Sum')}<br/>${v(c.a)}"]:::g\nL["👷 ${d.L.length ? T('मजुरी', 'Labour') : 'ITC 4%'}<br/>${v(c.lab)}"]:::c-->A\nA-->O["🏢 ${T('Overhead व नफा 15%', 'Overhead, profit 15%')}<br/>${v(c.ohp)}"]:::d-->S["🦺 ${T('सेस 1%', 'Cess 1%')}<br/>${v(c.cess)}"]:::e-->G["🏛 GST 18%<br/>${v(c.gst)}"]:::f-->Z["💰 ${T('दर', 'Rate')}<br/>₹${R(c.rate)}"]:::t`;
@@ -82,14 +82,14 @@ const V = {
     const n = m => D.items.filter(i => i.m === m).length, k = (ic, v, t, c = '') => `<div class="card ${c}"><span class="ic">${ic}</span><strong class="num">${v}</strong><span class="mut">${t}</span></div>`;
     return `<div class="kp">${k('💰', r0(D.ecpt), T('अंदाजित रक्कम (ECPT)', 'Estimated cost (ECPT)'), 'hero')}${k('📋', D.items.length, T('BOQ आयटम', 'BOQ items'))}${k('✅', n('exact'), T('DSR शी जुळतात', 'match the DSR'))}${k('🔎', n('near') + n('parts'), T('जवळचे / भागांचे दर', 'near or part rates'))}${k('🧮', n('none'), T('बाजारभाव विश्लेषण लागेल', 'need market analysis'))}</div>
 <div class="card warn"><b>${T('लक्षात ठेवा', 'Note')}:</b> ${T('या निविदेत Schedule F नुसार "Market Rates" आहेत. DSR/DAR विश्लेषण हे तुलना व समज यासाठी आहे, BOQ दराचा आधार म्हणून नाही.', 'Schedule F of this tender says "Market Rates". The DSR/DAR analysis is for comparison and understanding, not the basis of the BOQ rates.')}</div>
-<div class="g2">${chDiff()}${chMix()}</div><h2 style="margin:4px 0 0">${T('BOQ आयटम', 'BOQ items')}</h2><div class="g3">${D.items.map(card).join('')}</div>`;
+<div class="g2"><div class="card"><h2>${T('गटवार किंमत', 'Value by group')}</h2>${dGroup(D.items)}</div>${homeMb()}</div><div class="g2">${chDiff()}${chMix()}</div><h2 style="margin:4px 0 0">${T('BOQ आयटम', 'BOQ items')}</h2><div class="g3">${D.items.map(card).join('')}</div>`;
   },
   items() {
     return `<div class="card"><h2>${T('BOQ आणि DSR तुलना', 'BOQ and DSR compared')}</h2><div class="tw"><table><thead><tr><th>${T('आयटम', 'Item')}</th><th class="n">${T('प्रमाण', 'Qty')}</th><th class="n">${T('BOQ दर', 'BOQ rate')}</th><th class="n">${T('BOQ रक्कम', 'BOQ amount')}</th><th>DSR</th><th class="n">${T('DSR दर', 'DSR rate')}</th><th class="n">${T('फरक', 'Difference')}</th><th>${T('स्थिती', 'Status')}</th></tr></thead><tbody>${D.items.map(i => `<tr><td><span class="nm">${pic(i.ic, 's')}<a href="#/item/${i.c}"><b>${i.c}</b> ${H(i.n)}</a></span></td><td class="n">${Q(i.q)} ${H(i.u)}</td><td class="n">${R(i.est, 0)}</td><td class="n">${R(i.est * i.q, 0)}</td><td>${i.dsr.map(d => d.code).join(', ') || '–'}</td><td class="n">${one(i) ? R(i.dsr[0].rate, 0) : '–'}</td><td class="n">${one(i) ? (dif(i) > 0 ? '+' : '−') + Math.abs(dif(i)).toFixed(1) + '%' : '–'}</td><td><span class="tag ${i.m}">${H(MT[i.m])}</span></td></tr>`).join('')}<tr class="tot"><td colspan="3">${T('एकूण', 'Total')}</td><td class="n">${R(D.ecpt, 0)}</td><td colspan="4"></td></tr></tbody></table></div><p class="mut" style="margin:8px 0 0">${T('सर्व दर GST सह, रुपयांत.', 'All rates in rupees, including GST.')}</p></div><div class="g3">${D.items.map(card).join('')}</div>`;
   },
   item(c) {
     const i = it(c); if (!i) return V.items(); const k = D.items.indexOf(i), p = D.items[k - 1], n = D.items[k + 1];
-    return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">${pic(i.ic)}<div class="sp"><div class="row"><span class="cd">BOQ ${i.c}</span><span class="tag ${i.m}">${H(MT[i.m])}</span></div><h1 style="margin:6px 0 4px">${H(i.n)}</h1><div class="num"><b>${Q(i.q)} ${H(i.u)}</b> × ₹${R(i.est, 0)} = <b>₹${R(i.q * i.est, 0)}</b> <span class="mut">(${T('BOQ, GST सह', 'BOQ, incl. GST')})</span></div><div class="mut">Make: ${esc(i.makes)}</div></div></div><div class="row np" style="margin-top:12px">${p ? `<a class="btn" href="#/item/${p.c}">◀ ${p.c}</a>` : ''}${n ? `<a class="btn" href="#/item/${n.c}">${n.c} ▶</a>` : ''}<span class="sp"></span><button class="btn p" data-a="use" data-c="${i.c}">🧮 ${T('या आयटमवरून दर तयार करा', 'Make a rate from this item')}</button><button class="btn" data-a="xitem" data-c="${i.c}">⬇ Excel</button><button class="btn" data-a="print">🖨 ${T('छापा / PDF', 'Print / PDF')}</button></div></div>
+    return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">${pic(i.ic)}<div class="sp"><div class="row"><span class="cd">BOQ ${i.c}</span><span class="tag ${i.m}">${H(MT[i.m])}</span></div><h1 style="margin:6px 0 4px">${H(i.n)}</h1><div class="num"><b>${Q(i.q)} ${H(i.u)}</b> × ₹${R(i.est, 0)} = <b>₹${R(i.q * i.est, 0)}</b> <span class="mut">(${T('BOQ, GST सह', 'BOQ, incl. GST')})</span></div><div class="mut">Make: ${esc(i.makes)}</div></div></div><div class="row np" style="margin-top:12px">${p ? `<a class="btn" href="#/item/${p.c}">◀ ${p.c}</a>` : ''}${n ? `<a class="btn" href="#/item/${n.c}">${n.c} ▶</a>` : ''}<span class="sp"></span><button class="btn p" data-a="use" data-c="${i.c}">🧮 ${T('या आयटमवरून दर तयार करा', 'Make a rate from this item')}</button><button class="btn g" data-a="mgo" data-c="${i.c}">📏 ${T('मोजमाप घ्या', 'Measure')}</button><button class="btn" data-a="rgo" data-c="${i.c}">📑 ${T('अहवाल', 'Report')}</button><button class="btn" data-a="xitem" data-c="${i.c}">⬇ Excel</button><button class="btn" data-a="print">🖨 ${T('छापा / PDF', 'Print / PDF')}</button></div></div>
 <div class="g2"><div class="card"><h2>📜 ${T('BOQ मजकूर', 'BOQ description')}</h2><p style="margin:0" lang="en">${esc(i.boq)}</p></div><div class="card"><h2>⚖️ ${T('BOQ आणि DSR', 'BOQ and DSR')}</h2><p style="margin:0 0 8px">${H(i.why)}</p>${i.dsr.map(d => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><b>DSR ${d.code}</b><span class="sp" lang="en">${esc(d.t)}</span><b class="num">${r0(d.rate)} / ${H(d.u)}</b></div>`).join('')}${one(i) ? `<p style="margin:8px 0 0"><b>${T('फरक', 'Difference')}: ${dif(i) > 0 ? '+' : '−'}${Math.abs(dif(i)).toFixed(1)}%</b> (₹${R(i.est - i.dsr[0].rate, 0)} / ${H(i.u)})</p>` : ''}${i.dsr[0]?.slip ? `<p class="card warn" style="margin:10px 0 0;box-shadow:none">⚠ ${H(i.dsr[0].slip)}</p>` : ''}</div></div>
 ${i.dsr.map((d, x) => ana(i, d, x)).join('')}
 <div class="card"><h2>📦 ${T('साहित्य यादी (Bill of Material)', 'Bill of material')} – ${Q(i.q)} ${H(i.u)}</h2>${bomTable(rowsOf(i), true)}<p class="mut" style="margin:8px 0 0">${srcNote()}</p></div>
@@ -216,13 +216,14 @@ pv.addEventListener('pointerdown', e => { const h = e.target.closest('.h'); if (
 // ---------- routing and actions ----------
 const route = () => (location.hash.slice(2) || 'home').split('/').map(decodeURIComponent);
 function draw(keep) {
-  if (!D) return; const [p, a] = route(), y = scrollY; document.documentElement.lang = en ? 'en' : 'mr'; $('#ttl').textContent = T('दर विश्लेषण – Kane Nagar 25 HP पंप', 'Rate Analysis – Kane Nagar 25 HP Pump'); document.title = $('#ttl').textContent;
+  if (!D) return; const [p, a, b] = route(), y = scrollY; document.documentElement.lang = en ? 'en' : 'mr'; $('#ttl').textContent = T('दर विश्लेषण – Kane Nagar 25 HP पंप', 'Rate Analysis – Kane Nagar 25 HP Pump'); document.title = $('#ttl').textContent;
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = e.dataset.t.split('|')[en]); $('#nav').innerHTML = TABS.map(t => `<a href="#/${t[0]}" class="${p === t[0] || p === 'item' && t[0] === 'items' ? 'on' : ''}">${t[1]} ${H(t[2])}</a>`).join('');
-  main.innerHTML = (V[p] || V.home)(a); $('#tip').style.display = 'none'; keep ? scrollTo(0, y) : scrollTo(0, 0);
-  if (p === 'bom') btab(); if (p === 'seq') flow(workFlow(), $('#wf')); if (p === 'calc') { wshow(); wlist(); }
+  main.innerHTML = (V[p] || V.home)(a, b); $('#tip').style.display = 'none'; keep ? scrollTo(0, y) : scrollTo(0, 0);
+  if (AFTER[p]) AFTER[p](a, b); if (p === 'bom') btab(); if (p === 'seq') flow(workFlow(), $('#wf')); if (p === 'calc') { wshow(); wlist(); }
   if (p === 'rules') { flow(`flowchart LR\n${CL}\nA["📝 ${T('आदेश / काम उद्भवणे', 'Order / occurrence')}"]:::a-->B["🧮 ${T('दर विश्लेषण व tax-paid बिले<br/>15 दिवसांत', 'Rate analysis and tax-paid bills<br/>within 15 days')}"]:::r-->C["🏛 ${T('Engineer-in-Charge चा निर्णय<br/>60 दिवसांत', 'Decision of Engineer-in-Charge<br/>within 60 days')}"]:::d-->E["✖ ${T('करार ÷ अंदाज', 'Contract ÷ estimate')}<br/>${(D.contract / D.ecpt).toFixed(4)}"]:::e-->Z["💰 ${T('Extra item चा दर', 'Rate of extra item')}"]:::t\nB-->P["🧾 ${T('तोपर्यंत invoice वर<br/>तात्पुरता दर', 'Provisional rate<br/>on invoice until then')}"]:::f`, $('#rf')); }
   document.querySelectorAll('details').forEach(d => { const f = () => { const e = $('[data-flow]', d); if (d.open && e) { const [c, x] = e.dataset.flow.split('|'); e.removeAttribute('data-flow'); flow(rateFlow(it(c).dsr[x]), e); } }; d.addEventListener('toggle', f); f(); });
 }
+const AFTER = {};
 const btab = () => { $('#bt').innerHTML = bomTable(bomRows()); };
 const A = {
   back: () => history.back(), fwd: () => history.forward(), lang() { en = en ? 0 : 1; try { localStorage.raLang = en; } catch (e) {} draw(true); },
@@ -257,10 +258,3 @@ const tip = $('#tip'), show = (t, x, y) => { tip.textContent = t; tip.style.disp
 document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); t ? show(t.dataset.tip, e.clientX, e.clientY) : tip.style.display = 'none'; });
 document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (t) { const r = t.getBoundingClientRect(); show(t.dataset.tip, r.left, r.top); } });
 addEventListener('hashchange', () => draw());
-(async () => {
-  const box = h => main.innerHTML = `<div class="card" style="max-width:620px;margin:20px auto">${h}</div>`;
-  try {
-    me = await SP.start(); if (!me) return box(`<h1>🧮 दर विश्लेषण – Kane Nagar 25 HP पंप</h1><p>REMWO च्या Microsoft खात्याने sign in करा.</p><button class="btn p" data-a="signin">Microsoft ने sign in करा</button>`);
-    D = await SP.json('App Data/rate_analysis_data.json'); draw();
-  } catch (e) { box(`<h2>SharePoint शी जोडणी झाली नाही</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">पुन्हा प्रयत्न करा</button>`); }
-})();
