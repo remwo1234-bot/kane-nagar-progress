@@ -209,6 +209,8 @@ let PDFJS; const pdfjs = () => PDFJS ||= import(KIT + 'pdf/pdf.min.mjs').then(P 
 const KW = { photo: ['या फोटोवरील नोंदी', 'Notes on this photo'], video: ['या व्हिडिओवरील नोंदी', 'Notes on this video'], pdf: ['या कागदपत्रावरील नोंदी', 'Notes on this document'] };
 
 async function media(el, m, o = {}) {
+  // the page's own video tag goes first, so the same file is not fetched twice
+  el.querySelectorAll('video').forEach(x => { x.pause(); x.removeAttribute('data-video'); x.removeAttribute('src'); x.remove(); });
   const old = [...el.childNodes], v = { el, m: { ...m, key: keyOf(m.f) }, k: m.k === 'auto' ? '' : m.k, z: 1, hot: o.hot }; for (const x of views) if (x.el === el || !x.el.isConnected) { x.doc?.destroy(); x.gone = 1; views.delete(x); } views.add(v);
   el.classList.remove('mut'); el.classList.add('mdv'); el.innerHTML = `<div class="md"><div class="mdl_"><div class="mdb"></div><div class="mdm"><div class="mdw"></div></div><div class="mdt" hidden></div></div><aside class="mdn"><div class="row"><b class="mdh"></b><button class="btn p" data-md="mark" disabled>${ic('message-square-plus')}${L('नोंद लिहा', 'Write a note')} <small>F8</small></button></div><div class="mdl"></div></aside></div>`;
   el.closest('dialog')?.addEventListener('close', () => v.k === 'video' && v.x?.pause(), { once: true });
