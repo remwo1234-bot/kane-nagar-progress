@@ -129,10 +129,8 @@ addEventListener('resize', () => roads());
 // ---------- page frame ----------
 const dlg = (h, big) => { const d = $('#dlg'); helpClose(); d.className = big ? 'big' : ''; d.innerHTML = h; if (!d.open) d.showModal(); return d; };
 async function openFile(u, page, name) {
-  if (innerWidth < 800) return window.open(u + (u.includes('?') ? '&' : '?') + 'web=1', '_blank');
   dlg(`<div class="row" style="margin-bottom:8px"><h2>${esc(name)}</h2><span class="sp"></span><a class="btn" target="_blank" rel="noopener" href="${esc(u)}?web=1">${T('SharePoint वर उघडा', 'Open in SharePoint')}</a><button class="btn" data-a="x">${T('बंद करा', 'Close')}</button></div><div id="fv" class="mut">${T('कागदपत्र उघडत आहे…', 'Opening the document…')}</div>`, 1);
-  try { const b = URL.createObjectURL(new Blob([await SP.file(u)], { type: 'application/pdf' })); if ($('#fv')) $('#fv').innerHTML = `<iframe title="${esc(name)}" src="${b}#page=${page || 1}"></iframe>`; window.KNlog?.did('open', name); }
-  catch (e) { if ($('#fv')) $('#fv').textContent = T('कागदपत्र उघडले नाही: ', 'The document did not open: ') + e.message; }
+  NT.media($('#fv'), { k: 'auto', f: u, name }, { page: +page || 1 }); window.KNlog?.did('open', name);
 }
 const ACT = {
   signin: () => SP.signIn(), back: () => history.back(), fwd: () => history.forward(), x: () => { helpClose(); $('#dlg').close(); },

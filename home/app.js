@@ -1,5 +1,5 @@
 // Main page: every app, what is due today, and the latest site entries.
-const APP = { mr: 'Kane Nagar मुख्य पान', en: 'Kane Nagar main page', ic: '🏠', ver: 'v4.2', home: 1 };
+const APP = { mr: 'Kane Nagar मुख्य पान', en: 'Kane Nagar main page', ic: '🏠', ver: 'v4.3', home: 1 };
 const APPS = [
   ['tender', '📜', ['निविदा व नियम', 'Tender and rules'], ['अटी, मुदती, हक्क आणि प्रत्येक पत्राचा प्रवास', 'Conditions, time limits, rights and the journey of each letter'], '../tender/', ['अट उघडा, काम झाल्यावर "पूर्ण" करा, अडथळा आल्यास टप्पा जोडा.', 'Open a condition, mark it done when finished, add a step when there is an obstacle.'], ['मुदती आणि इशारे इथूनच या मुख्य पानावर येतात.', 'The time limits and alerts on this main page come from here.']],
   ['progress', '📊', ['काम प्रगती', 'Work progress'], ['रोजचे काम, फोटो, Gantt', 'Daily work, photos, Gantt chart'], '../', ['साईटवर झालेले काम, फोटो आणि साहित्य रोज नोंदवा.', 'Record site work, photos and material each day.'], ['मोजमाप, बिल आणि मुदतवाढ यांना याचा पुरावा लागतो.', 'Measurement, bills and extension of time need this as evidence.']],

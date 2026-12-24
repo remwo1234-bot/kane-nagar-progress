@@ -1,5 +1,5 @@
 // Tender and rules: conditions, time limits, rights, and the journey of each matter from start to finish. All text comes from SharePoint.
-const APP = { mr: 'निविदा व नियम – Kane Nagar', en: 'Tender and rules – Kane Nagar', ic: '📜', ver: 'v4.2' };
+const APP = { mr: 'निविदा व नियम – Kane Nagar', en: 'Tender and rules – Kane Nagar', ic: '📜', ver: 'v4.3' };
 const TABS = [['dash', '🏠', ['डॅशबोर्ड', 'Dashboard']], ['plan', '📅', ['संपूर्ण कालरेषा', 'Full timeline']], ['rules', '⚖️', ['अटी व मुदती', 'Conditions and time limits']], ['trips', '🛣️', ['प्रवास', 'Journeys']], ['facts', '📋', ['निविदा माहिती', 'Tender facts']], ['people', '👥', ['अधिकारी व स्पर्धक', 'Officers and bidders']], ['log', '🗂️', ['बदल नोंद', 'Change record']], ['store', '🗄️', ['माहिती साठा', 'Data storage'], 1]];
 const G = { a: ['🚩', ['कामाची सुरुवात', 'Starting the work']], b: ['✅', ['मंजुरी व साहित्य', 'Approval and material']], c: ['🔧', ['साईटवरील काम', 'Site work']], d: ['👷', ['कामगार', 'Labour']], e: ['⏳', ['मुदत व मुदतवाढ', 'Time and extension']], f: ['🧾', ['बिल व payment', 'Bill and payment']], g: ['🏁', ['काम पूर्ण व नंतर', 'Completion and after']], h: ['⚖️', ['मतभेद', 'Disputes']], x: ['➕', ['इतर', 'Other']] };
 let F = { g: '', s: '', q: '' };

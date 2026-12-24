@@ -1,5 +1,5 @@
 // Rate analysis page: BOQ items against DSR / DAR and specifications. All rates come from SharePoint; none are kept in this file.
-const VER = 'v4.2', $ = (s, r = document) => r.querySelector(s), main = $('#main');
+const VER = 'v4.3', $ = (s, r = document) => r.querySelector(s), main = $('#main');
 let D, me, en = 0, F = { q: '', src: 'all', merge: false }, W = null, saved = null;
 try { en = +localStorage.raLang || 0; } catch (e) {}
 const T = (m, e) => en ? e : m, X = a => Array.isArray(a) ? a[en] : a ?? '';
@@ -205,12 +205,11 @@ async function xitem(i) {
   XLSX.utils.book_append_sheet(wb, bsheet(rowsOf(i)), 'Bill of Material'); XLSX.utils.book_append_sheet(wb, sheet([['No.', 'Work step', 'Source'], ...i.seq.map((s, x) => [x + 1, s[2], s[3] || 'Good site practice'])], [6, 80, 24]), 'Work Sequence'); down(blobX(wb), `BOQ ${i.c} - ${fn(i.n[1])} - Rate Analysis.xlsx`);
 }
 // ---------- preview window ----------
-let pvU; const pv = $('#pv');
+const pv = $('#pv');
 function win(t, body, link) { pv.innerHTML = `<div class="h"><b>${esc(t)}</b>${link ? `<button data-a="pvo" data-p="${esc(link)}" title="${T('SharePoint मध्ये उघडा', 'Open in SharePoint')}" aria-label="Open">↗</button>` : ''}<button data-a="pvm" title="${T('मोठे / लहान', 'Larger / smaller')}" aria-label="Larger">⤢</button><button data-a="pvx" title="${T('बंद करा', 'Close')}" aria-label="Close">✕</button></div>${body}`; pv.classList.add('on'); }
 async function openDoc(p) {
   const t = p.split('/').pop(); window.KNlog?.did('open', t); win(t, `<div class="b">${T('पान उघडत आहे…', 'Opening the page…')}</div>`, p);
-  try { const b = await SP.blob(p); if (pvU) URL.revokeObjectURL(pvU); pvU = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if ($('#pv .b')) $('#pv .b').outerHTML = `<iframe title="${esc(t)}" src="${pvU}#view=FitH"></iframe>`; }
-  catch (e) { if ($('#pv .b')) $('#pv .b').innerHTML = `${T('पान उघडले नाही', 'The page did not open')}: ${esc(e.message)}`; }
+  $('#pv .b').classList.add('doc'); NT.media($('#pv .b'), { k: 'auto', f: SP.at(p), name: t });
 }
 pv.addEventListener('pointerdown', e => { const h = e.target.closest('.h'); if (!h || e.target.closest('button') || pv.classList.contains('max')) return; const r = pv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; h.setPointerCapture(e.pointerId); h.onpointermove = m => Object.assign(pv.style, { left: Math.max(0, Math.min(innerWidth - 90, m.clientX - x)) + 'px', top: Math.max(0, Math.min(innerHeight - 50, m.clientY - y)) + 'px', right: 'auto', bottom: 'auto' }); h.onpointerup = () => h.onpointermove = null; });
 // ---------- routing and actions ----------

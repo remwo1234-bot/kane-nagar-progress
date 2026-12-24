@@ -18,7 +18,7 @@ async function call(u, o = {}) {
 // a path that starts with ../ is a neighbour of the rate analysis folder
 const at = p => `/drive/root:/${enc(p.startsWith('../') ? ROOT.replace(/\/[^/]*$/, '/') + p.slice(3) : ROOT + '/' + p)}`;
 window.SP = {
-  raw: (u, o) => call(u, o),
+  raw: (u, o) => call(u, o), at,
   // the administrator's own OneDrive: the key and the sign-in records stay there
   mine: (p, o, q = '') => call('https://graph.microsoft.com/v1.0/me/drive/root:/' + enc(p) + ':/content' + q, o),
   async start() {
