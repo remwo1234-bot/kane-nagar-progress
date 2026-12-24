@@ -66,3 +66,4 @@ dialog.big{width:min(1280px,98vw)!important}dialog.big #fv{--mdh:calc(92vh - 112
 @media(max-width:700px){.md{height:auto}.mdm{max-height:56dvh}.mdm:has(.pdf){height:56dvh}.mdn{max-height:none!important}#ntm{height:100dvh;border-radius:0;overflow:auto}.ntw_{display:none}.ntwho{grid-template-columns:1fr}}
 dialog.big .vw{--mdh:max(300px,calc(92dvh - 172px))}.ntc p{margin:0}#ntfw{width:auto;max-width:100%}
 @media(max-width:700px){#ntv .nts{place-items:start center;padding-bottom:330px}#ntv .ntf{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;box-shadow:0 -8px 30px #000a}.ntf .ntwho{grid-template-columns:1fr 1fr}.ntf textarea{height:66px}}
+.mdp:not(:has(canvas))::before{content:"⋯";position:absolute;inset:0;display:grid;place-items:center;color:#7b8ea6;font-size:34px}
